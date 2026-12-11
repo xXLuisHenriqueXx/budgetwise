@@ -16,6 +16,8 @@ export default function RootLayout() {
             headerStyle: { backgroundColor: COLORS.background },
             headerTintColor: COLORS.foreground,
             headerShadowVisible: false,
+            headerBackButtonDisplayMode: "minimal",
+            animation: "slide_from_right",
             contentStyle: { backgroundColor: COLORS.background },
           }}
         >
@@ -24,6 +26,24 @@ export default function RootLayout() {
             options={{
               title: "BudgetWise",
               headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="expenses/add"
+            options={{
+              title: "Novo gasto",
+            }}
+          />
+          <Stack.Screen
+            name="expenses/[id]"
+            options={{
+              title: "Detalhes do gasto",
+            }}
+          />
+          <Stack.Screen
+            name="fixed-expenses"
+            options={{
+              title: "Gastos fixos",
             }}
           />
         </Stack>
