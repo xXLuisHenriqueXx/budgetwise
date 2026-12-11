@@ -9,7 +9,14 @@ import {
   Wallet2,
 } from "iconsax-react-nativejs";
 import { useState } from "react";
-import { ScrollView, Switch, Text, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CurrencyInput } from "@/components/expenses/CurrencyInput";
@@ -17,8 +24,15 @@ import { Button, Card, Chip, ConfirmDialog } from "@/components/ui";
 import type { ThemePreference, YearMonth } from "@/domain/types";
 import { useBackup } from "@/hooks";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { RADII, TABULAR_NUMS_STYLE } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import { formatMonthLabel, getCurrentYearMonth } from "@/utils/dates";
+import {
+  triggerLightImpact,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+  triggerWarningHaptic,
+} from "@/utils/haptics";
 
 const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -81,8 +95,9 @@ export default function SettingsScreen() {
       setIsSavingLimit(true);
       setPrefError(null);
       await setMonthlyBudgetLimit(limitDraftCents);
+      void triggerSuccessHaptic();
       setPrefFeedback(
-        `Teto mensal salvo em ${formatCurrency(limitDraftCents)}.`,
+        `Limite mensal salvo em ${formatCurrency(limitDraftCents)}.`,
       );
     } catch (err) {
       setPrefError(
@@ -100,8 +115,9 @@ export default function SettingsScreen() {
       setIsSavingLimit(true);
       setPrefError(null);
       await setMonthlyBudgetLimit(null);
+      void triggerSuccessHaptic();
       setLimitDraftCents(0);
-      setPrefFeedback("Teto mensal removido.");
+      setPrefFeedback("Limite mensal removido.");
     } catch (err) {
       setPrefError(
         err instanceof Error
@@ -116,6 +132,7 @@ export default function SettingsScreen() {
   const handleConfirmRestore = async () => {
     await confirmRestore();
     await reloadPreferences();
+    void triggerSuccessHaptic();
   };
 
   const isAnyBackupBusy =
@@ -127,240 +144,253 @@ export default function SettingsScreen() {
       style={{ backgroundColor: theme.background }}
       edges={["bottom"]}
     >
-      <ScrollView
+      <KeyboardAvoidingView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
       >
-        {prefFeedback || statusMessage ? (
-          <Card
-            style={{
-              backgroundColor: theme.successSoft,
-              borderColor: theme.success,
-            }}
-            className="py-3.5"
-          >
-            <Text
-              accessibilityLiveRegion="polite"
-              className="text-sm font-medium"
-              style={{ color: theme.success }}
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {prefFeedback || statusMessage ? (
+            <View
+              style={{
+                backgroundColor: theme.successSoft,
+                borderRadius: RADII.control,
+              }}
+              className="px-4 py-3.5"
             >
-              {prefFeedback ?? statusMessage}
-            </Text>
-          </Card>
-        ) : null}
-
-        {prefError || errorMessage ? (
-          <Card
-            style={{
-              backgroundColor: theme.errorSoft,
-              borderColor: theme.error,
-            }}
-            className="py-3.5"
-          >
-            <Text
-              accessibilityRole="alert"
-              className="text-sm font-medium"
-              style={{ color: theme.error }}
-            >
-              {prefError ?? errorMessage}
-            </Text>
-          </Card>
-        ) : null}
-
-        <Card className="gap-y-3.5">
-          <View className="flex-row items-center gap-x-2.5">
-            <Moon size={20} color={theme.primary} variant="Bulk" />
-            <Text
-              className="text-base font-semibold"
-              style={{ color: theme.foreground }}
-            >
-              Aparência
-            </Text>
-          </View>
-          <View className="flex-row gap-x-2">
-            {THEME_OPTIONS.map((option) => (
-              <Chip
-                key={option.value}
-                label={option.label}
-                selected={themePreference === option.value}
-                onPress={() => {
-                  setPrefFeedback(null);
-                  setPrefError(null);
-                  void setThemePreference(option.value);
-                }}
-                className="flex-1"
-              />
-            ))}
-          </View>
-        </Card>
-
-        <Card className="gap-y-4">
-          <View className="flex-row items-center gap-x-2.5">
-            <Wallet2 size={20} color={theme.primary} variant="Bulk" />
-            <View className="flex-1">
               <Text
-                className="text-base font-semibold"
-                style={{ color: theme.foreground }}
+                accessibilityLiveRegion="polite"
+                className="text-sm font-medium"
+                style={{ color: theme.success }}
               >
-                Teto mensal opcional
-              </Text>
-              <Text
-                className="text-xs"
-                style={{ color: theme.mutedForeground }}
-              >
-                {monthlyBudgetLimitCents
-                  ? `Teto atual: ${formatCurrency(monthlyBudgetLimitCents)}`
-                  : "Nenhum teto definido no momento"}
+                {prefFeedback ?? statusMessage}
               </Text>
             </View>
-          </View>
+          ) : null}
 
-          <CurrencyInput
-            label="Limite de gastos do mês"
-            amountCents={limitDraftCents}
-            onChangeAmountCents={(cents) => {
-              setLimitDraftCents(cents);
-              setPrefError(null);
-            }}
-            helperText="Exibe barra de progresso no card de resumo do dashboard"
-          />
+          {prefError || errorMessage ? (
+            <View
+              style={{
+                backgroundColor: theme.errorSoft,
+                borderRadius: RADII.control,
+              }}
+              className="px-4 py-3.5"
+            >
+              <Text
+                accessibilityRole="alert"
+                className="text-sm font-medium"
+                style={{ color: theme.error }}
+              >
+                {prefError ?? errorMessage}
+              </Text>
+            </View>
+          ) : null}
 
-          <View className="flex-row gap-x-2.5">
-            <Button
-              label="Salvar teto"
-              size="sm"
-              loading={isSavingLimit}
-              onPress={() => void handleSaveLimit()}
-              className="flex-1"
-            />
-            {monthlyBudgetLimitCents ? (
-              <Button
-                label="Remover teto"
-                variant="outline"
-                size="sm"
-                disabled={isSavingLimit}
-                onPress={() => void handleRemoveLimit()}
-                className="flex-1"
-              />
-            ) : null}
-          </View>
-        </Card>
-
-        <Card className="flex-row items-center justify-between gap-x-3">
-          <View className="flex-1 flex-row items-center gap-x-3">
-            {isPrivacyMode ? (
-              <EyeSlash size={22} color={theme.primary} variant="Bulk" />
-            ) : (
-              <Eye size={22} color={theme.primary} variant="Bulk" />
-            )}
-            <View className="flex-1 gap-y-0.5">
+          <Card className="gap-y-3.5">
+            <View className="flex-row items-center gap-x-2.5">
+              <Moon size={20} color={theme.primary} variant="Bulk" />
               <Text
                 className="text-base font-semibold"
                 style={{ color: theme.foreground }}
               >
-                Modo privacidade
+                Aparência
+              </Text>
+            </View>
+            <View className="flex-row gap-x-2">
+              {THEME_OPTIONS.map((option) => (
+                <Chip
+                  key={option.value}
+                  label={option.label}
+                  selected={themePreference === option.value}
+                  onPress={() => {
+                    void triggerSelectionHaptic();
+                    setPrefFeedback(null);
+                    setPrefError(null);
+                    void setThemePreference(option.value);
+                  }}
+                  className="flex-1"
+                />
+              ))}
+            </View>
+          </Card>
+
+          <Card className="gap-y-4">
+            <View className="flex-row items-center gap-x-2.5">
+              <Wallet2 size={20} color={theme.primary} variant="Bulk" />
+              <View className="flex-1 gap-y-0.5">
+                <Text
+                  className="text-base font-semibold"
+                  style={{ color: theme.foreground }}
+                >
+                  Limite mensal opcional
+                </Text>
+                <Text
+                  className="text-xs"
+                  style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
+                >
+                  {monthlyBudgetLimitCents
+                    ? `Limite atual: ${formatCurrency(monthlyBudgetLimitCents)}`
+                    : "Nenhum limite definido"}
+                </Text>
+              </View>
+            </View>
+
+            <CurrencyInput
+              label="Quanto você quer gastar no máximo por mês?"
+              amountCents={limitDraftCents}
+              onChangeAmountCents={(cents) => {
+                setLimitDraftCents(cents);
+                setPrefError(null);
+              }}
+              helperText="Mostra quanto ainda falta no resumo da tela inicial"
+            />
+
+            <View className="flex-row gap-x-2.5">
+              <Button
+                label="Salvar limite"
+                size="sm"
+                loading={isSavingLimit}
+                onPress={() => void handleSaveLimit()}
+                className="flex-1"
+              />
+              {monthlyBudgetLimitCents ? (
+                <Button
+                  label="Remover"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSavingLimit}
+                  onPress={() => void handleRemoveLimit()}
+                  className="flex-1"
+                />
+              ) : null}
+            </View>
+          </Card>
+
+          <Card className="flex-row items-center justify-between gap-x-3">
+            <View className="flex-1 flex-row items-center gap-x-3">
+              {isPrivacyMode ? (
+                <EyeSlash size={22} color={theme.primary} variant="Bulk" />
+              ) : (
+                <Eye size={22} color={theme.primary} variant="Bulk" />
+              )}
+              <View className="flex-1 gap-y-0.5">
+                <Text
+                  className="text-base font-semibold"
+                  style={{ color: theme.foreground }}
+                >
+                  Esconder valores
+                </Text>
+                <Text
+                  className="text-xs leading-4"
+                  style={{ color: theme.mutedForeground }}
+                >
+                  Oculta os valores em reais na tela inicial e nos gráficos
+                </Text>
+              </View>
+            </View>
+
+            <Switch
+              value={isPrivacyMode}
+              onValueChange={(value) => {
+                void triggerSelectionHaptic();
+                void setPrivacyMode(value);
+              }}
+              accessibilityLabel="Ativar ou desativar modo privacidade"
+              trackColor={{
+                false: theme.surfaceElevated,
+                true: theme.primary,
+              }}
+              thumbColor={theme.primaryForeground}
+            />
+          </Card>
+
+          <Card className="gap-y-3.5">
+            <View className="gap-y-1">
+              <Text
+                className="text-base font-semibold"
+                style={{ color: theme.foreground }}
+              >
+                Cópia de segurança e planilha
               </Text>
               <Text
                 className="text-xs leading-4"
                 style={{ color: theme.mutedForeground }}
               >
-                Oculta os valores em reais na tela inicial e nos gráficos
+                Guarde uma cópia dos seus gastos no aparelho ou gere uma
+                planilha do mês para abrir no Excel.
               </Text>
             </View>
-          </View>
 
-          <Switch
-            value={isPrivacyMode}
-            onValueChange={(value) => void setPrivacyMode(value)}
-            accessibilityLabel="Ativar ou desativar modo privacidade"
-            trackColor={{
-              false: theme.surfaceElevated,
-              true: theme.primary,
-            }}
-            thumbColor={theme.primaryForeground}
-          />
-        </Card>
-
-        <Card className="gap-y-3.5">
-          <View className="gap-y-1">
-            <Text
-              className="text-base font-semibold"
-              style={{ color: theme.foreground }}
+            <Button
+              label="Guardar cópia de segurança"
+              loading={isExportingJson}
+              disabled={isAnyBackupBusy && !isExportingJson}
+              onPress={() => {
+                void triggerLightImpact();
+                setPrefFeedback(null);
+                setPrefError(null);
+                void exportJson();
+              }}
             >
-              Dados e Backup offline
-            </Text>
-            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
-              Exporte seus dados em JSON/CSV ou restaure um backup local.
-            </Text>
-          </View>
+              <DocumentDownload
+                size={18}
+                color={theme.primaryForeground}
+                variant="Linear"
+              />
+            </Button>
 
-          <Button
-            label="Exportar backup (.json)"
-            loading={isExportingJson}
-            disabled={isAnyBackupBusy && !isExportingJson}
-            onPress={() => {
-              setPrefFeedback(null);
-              setPrefError(null);
-              void exportJson();
-            }}
-          >
-            <DocumentDownload
-              size={18}
-              color={theme.primaryForeground}
-              variant="Linear"
+            <Button
+              label={`Planilha de ${monthLabel} (Excel)`}
+              variant="outline"
+              loading={isExportingCsv}
+              disabled={isAnyBackupBusy && !isExportingCsv}
+              onPress={() => {
+                void triggerLightImpact();
+                setPrefFeedback(null);
+                setPrefError(null);
+                void exportCsv(yearMonth);
+              }}
+            >
+              <ExportSquare size={18} color={theme.primary} variant="Linear" />
+            </Button>
+
+            <Button
+              label="Restaurar cópia salva"
+              variant="destructiveSoft"
+              loading={isPickingFile}
+              disabled={isAnyBackupBusy && !isPickingFile}
+              onPress={() => {
+                void triggerWarningHaptic();
+                setPrefFeedback(null);
+                setPrefError(null);
+                void pickBackupFile();
+              }}
+            >
+              <DocumentUpload size={18} color={theme.error} variant="Linear" />
+            </Button>
+
+            <Button
+              label="Ver detalhes da cópia de segurança"
+              variant="ghost"
+              size="sm"
+              onPress={() =>
+                router.push(`/backup?yearMonth=${yearMonth}` as Href)
+              }
             />
-          </Button>
-
-          <Button
-            label={`Exportar ${monthLabel} (.csv)`}
-            variant="outline"
-            loading={isExportingCsv}
-            disabled={isAnyBackupBusy && !isExportingCsv}
-            onPress={() => {
-              setPrefFeedback(null);
-              setPrefError(null);
-              void exportCsv(yearMonth);
-            }}
-          >
-            <ExportSquare size={18} color={theme.primary} variant="Linear" />
-          </Button>
-
-          <Button
-            label="Restaurar backup (.json)"
-            variant="destructive"
-            loading={isPickingFile}
-            disabled={isAnyBackupBusy && !isPickingFile}
-            onPress={() => {
-              setPrefFeedback(null);
-              setPrefError(null);
-              void pickBackupFile();
-            }}
-          >
-            <DocumentUpload
-              size={18}
-              color={theme.errorForeground}
-              variant="Linear"
-            />
-          </Button>
-
-          <Button
-            label="Abrir tela dedicada de backup"
-            variant="ghost"
-            size="sm"
-            onPress={() =>
-              router.push(`/backup?yearMonth=${yearMonth}` as Href)
-            }
-          />
-        </Card>
-      </ScrollView>
+          </Card>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <ConfirmDialog
         visible={pendingRestore !== null}
-        title="Substituir dados locais?"
+        title="Substituir seus dados atuais?"
         description={
           pendingRestore
-            ? `Os dados locais atuais serão substituídos permanentemente pelo arquivo "${pendingRestore.fileName}" (${pendingRestore.expensesCount} gastos e ${pendingRestore.fixedExpensesCount} gastos fixos). Deseja continuar?`
+            ? `Seus dados atuais serão substituídos pela cópia "${pendingRestore.fileName}" (${pendingRestore.expensesCount} gastos e ${pendingRestore.fixedExpensesCount} assinaturas). Deseja continuar?`
             : ""
         }
         confirmLabel="Restaurar"

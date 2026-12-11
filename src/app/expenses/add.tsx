@@ -33,9 +33,13 @@ import {
 } from "@/hooks";
 import { usePreferences } from "@/providers/PreferencesProvider";
 import { MAX_NOTES_LENGTH } from "@/services/validation";
-import { getCategoryColor } from "@/theme/tokens";
+import { getCategoryColor, RADII } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import { getCurrentYearMonth, getTodayIsoDate } from "@/utils/dates";
+import {
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+} from "@/utils/haptics";
 
 const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 const CUSTOM_ALLOWED_CATEGORY_NAMES = new Set([
@@ -145,12 +149,14 @@ export default function AddExpenseScreen() {
   }, [categories, selectedService]);
 
   const handleSelectMode = (nextType: ExpenseType) => {
+    void triggerSelectionHaptic();
     setExpenseType(nextType);
     setAppliedShortcutLabel(null);
     resetErrors();
   };
 
   const handleApplyFrequentShortcut = (item: FrequentVariableExpense) => {
+    void triggerSelectionHaptic();
     setTitle(item.title);
     setVariableCategoryId(item.categoryId);
     setVariableAmountCents(item.lastAmountCents);
@@ -161,6 +167,7 @@ export default function AddExpenseScreen() {
   };
 
   const handleSelectService = async (service: Service) => {
+    void triggerSelectionHaptic();
     setSelectedService(service);
     setSelectedPlanId(null);
     setServicePlans([]);
@@ -197,6 +204,7 @@ export default function AddExpenseScreen() {
   };
 
   const handleSelectPlan = (plan: Plan) => {
+    void triggerSelectionHaptic();
     setSelectedPlanId(plan.id);
     setFixedAmountCents(plan.defaultAmountCents);
     clearFieldError("planId");
@@ -213,6 +221,7 @@ export default function AddExpenseScreen() {
         notes: notes.trim().length > 0 ? notes.trim() : null,
       });
       if (ok) {
+        void triggerSuccessHaptic();
         router.back();
       }
       return;
@@ -232,6 +241,7 @@ export default function AddExpenseScreen() {
       referenceYearMonth,
     );
     if (ok) {
+      void triggerSuccessHaptic();
       router.back();
     }
   };
@@ -273,60 +283,53 @@ export default function AddExpenseScreen() {
     >
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
       >
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 28 }}
           keyboardShouldPersistTaps="handled"
         >
-          <View className="gap-y-2">
-            <Text
-              className="text-sm font-medium"
-              style={{ color: theme.mutedForeground }}
-            >
-              Tipo de gasto
-            </Text>
-            <View className="flex-row gap-x-3">
-              <Chip
-                label="Variável"
-                selected={expenseType === EXPENSE_TYPE.VARIABLE}
-                onPress={() => handleSelectMode(EXPENSE_TYPE.VARIABLE)}
-                className="flex-1"
-              />
-              <Chip
-                label="Fixo"
-                selected={expenseType === EXPENSE_TYPE.FIXED}
-                onPress={() => handleSelectMode(EXPENSE_TYPE.FIXED)}
-                className="flex-1"
-              />
-            </View>
+          <View className="flex-row gap-x-2.5">
+            <Chip
+              label="Dia a dia"
+              selected={expenseType === EXPENSE_TYPE.VARIABLE}
+              onPress={() => handleSelectMode(EXPENSE_TYPE.VARIABLE)}
+              className="flex-1"
+            />
+            <Chip
+              label="Fixo / Assinatura"
+              selected={expenseType === EXPENSE_TYPE.FIXED}
+              onPress={() => handleSelectMode(EXPENSE_TYPE.FIXED)}
+              className="flex-1"
+            />
           </View>
 
           {isDuplicated ? (
-            <Card
-              className="py-3.5"
+            <View
+              className="px-4 py-3.5"
               style={{
                 backgroundColor: theme.primarySoft,
-                borderColor: theme.primary,
+                borderRadius: RADII.control,
               }}
             >
               <Text
                 className="text-sm leading-5"
                 style={{ color: theme.foreground }}
               >
-                Gasto duplicado com data de hoje. Revise o título, valor ou
-                categoria e toque em salvar para confirmar.
+                Gasto copiado com a data de hoje. Confira o valor ou a categoria
+                e toque em salvar.
               </Text>
-            </Card>
+            </View>
           ) : null}
 
           {appliedShortcutLabel ? (
-            <Card
-              className="py-3"
+            <View
+              className="px-4 py-3"
               style={{
                 backgroundColor: theme.successSoft,
-                borderColor: theme.success,
+                borderRadius: RADII.control,
               }}
             >
               <Text
@@ -334,18 +337,18 @@ export default function AddExpenseScreen() {
                 className="text-xs font-medium"
                 style={{ color: theme.success }}
               >
-                Preenchido com atalho &ldquo;{appliedShortcutLabel}&rdquo;.
-                Ajuste se necessário e salve.
+                Preenchido com &ldquo;{appliedShortcutLabel}&rdquo;. Ajuste o
+                que precisar e salve.
               </Text>
-            </Card>
+            </View>
           ) : null}
 
           {submitError ? (
-            <Card
-              className="py-3.5"
+            <View
+              className="px-4 py-3.5"
               style={{
                 backgroundColor: theme.errorSoft,
-                borderColor: theme.error,
+                borderRadius: RADII.control,
               }}
             >
               <Text
@@ -355,11 +358,23 @@ export default function AddExpenseScreen() {
               >
                 {submitError}
               </Text>
-            </Card>
+            </View>
           ) : null}
 
           {expenseType === EXPENSE_TYPE.VARIABLE ? (
             <Card className="gap-y-5">
+              <CurrencyInput
+                label="Valor"
+                size="hero"
+                amountCents={variableAmountCents}
+                onChangeAmountCents={(cents) => {
+                  setVariableAmountCents(cents);
+                  clearFieldError("amountCents");
+                }}
+                enableCalculator
+                error={fieldErrors.amountCents}
+              />
+
               {frequentExpenses.length > 0 ? (
                 <View className="gap-y-2">
                   <Text
@@ -390,7 +405,7 @@ export default function AddExpenseScreen() {
               ) : null}
 
               <Input
-                label="Título"
+                label="Descrição"
                 value={title}
                 onChangeText={(val) => {
                   setTitle(val);
@@ -399,17 +414,6 @@ export default function AddExpenseScreen() {
                 placeholder="Ex.: Supermercado da semana"
                 error={fieldErrors.title}
                 returnKeyType="next"
-              />
-
-              <CurrencyInput
-                label="Valor"
-                amountCents={variableAmountCents}
-                onChangeAmountCents={(cents) => {
-                  setVariableAmountCents(cents);
-                  clearFieldError("amountCents");
-                }}
-                enableCalculator
-                error={fieldErrors.amountCents}
               />
 
               <View className="gap-y-2">
@@ -427,6 +431,7 @@ export default function AddExpenseScreen() {
                       dotColor={getCategoryColor(category.id, index)}
                       selected={variableCategoryId === category.id}
                       onPress={() => {
+                        void triggerSelectionHaptic();
                         setVariableCategoryId(category.id);
                         clearFieldError("categoryId");
                       }}
@@ -445,7 +450,7 @@ export default function AddExpenseScreen() {
               </View>
 
               <DateInput
-                label="Data do gasto"
+                label="Data"
                 value={expenseDate}
                 onChange={(iso) => {
                   setExpenseDate(iso);
@@ -548,17 +553,18 @@ export default function AddExpenseScreen() {
                       Categoria
                     </Text>
                     <View
-                      className="min-h-12 justify-center rounded-2xl border px-3.5"
+                      className="min-h-12 justify-center border px-3.5"
                       style={{
                         backgroundColor: theme.background,
                         borderColor: theme.border,
+                        borderRadius: RADII.control,
                       }}
                     >
                       <Text
                         className="text-sm font-medium"
                         style={{ color: theme.mutedForeground }}
                       >
-                        {selectedServiceCategoryName} (automática do catálogo)
+                        {selectedServiceCategoryName}
                       </Text>
                     </View>
                   </View>
@@ -568,7 +574,7 @@ export default function AddExpenseScreen() {
               {selectedService?.isCustom ? (
                 <>
                   <Input
-                    label="Título do serviço personalizado"
+                    label="Nome da conta ou assinatura"
                     value={customTitle}
                     onChangeText={(val) => {
                       setCustomTitle(val);
@@ -593,6 +599,7 @@ export default function AddExpenseScreen() {
                           dotColor={getCategoryColor(category.id, index)}
                           selected={customCategoryId === category.id}
                           onPress={() => {
+                            void triggerSelectionHaptic();
                             setCustomCategoryId(category.id);
                             clearFieldError("categoryId");
                           }}
@@ -614,18 +621,19 @@ export default function AddExpenseScreen() {
 
               <CurrencyInput
                 label="Valor mensal"
+                size="hero"
                 amountCents={fixedAmountCents}
                 onChangeAmountCents={(cents) => {
                   setFixedAmountCents(cents);
                   clearFieldError("amountCents");
                 }}
                 enableCalculator
-                helperText="Valor sugerido pelo plano pode ser ajustado manualmente"
+                helperText="Você pode ajustar o valor sugerido se pagar diferente"
                 error={fieldErrors.amountCents}
               />
 
               <DateInput
-                label="Data de início"
+                label="Começa em"
                 value={startDate}
                 onChange={(iso) => {
                   setStartDate(iso);
@@ -635,17 +643,25 @@ export default function AddExpenseScreen() {
               />
             </Card>
           )}
+        </ScrollView>
 
+        <View
+          className="border-t px-4 py-3"
+          style={{
+            backgroundColor: theme.background,
+            borderColor: theme.border,
+          }}
+        >
           <Button
             label={
               expenseType === EXPENSE_TYPE.VARIABLE
-                ? "Salvar gasto variável"
-                : "Salvar gasto fixo"
+                ? "Salvar gasto"
+                : "Salvar assinatura"
             }
             loading={isSubmitting}
             onPress={() => void handleSubmit()}
           />
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

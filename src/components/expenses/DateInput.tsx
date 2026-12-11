@@ -9,7 +9,9 @@ import {
 import { Input } from "@/components/ui/Input";
 import type { IsoDateString } from "@/domain/types";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { RADII, TABULAR_NUMS_STYLE } from "@/theme/tokens";
 import { getTodayIsoDate, isValidIsoDate } from "@/utils/dates";
+import { triggerSelectionHaptic } from "@/utils/haptics";
 
 export interface DateInputProps {
   label?: string;
@@ -25,7 +27,7 @@ export function DateInput({
   value,
   onChange,
   error,
-  helperText = "Formato DD/MM/AAAA",
+  helperText = "Dia/Mês/Ano",
   editable = true,
 }: DateInputProps) {
   const { theme } = usePreferences();
@@ -53,6 +55,7 @@ export function DateInput({
   };
 
   const handleSetToday = () => {
+    void triggerSelectionHaptic();
     setDraftText(null);
     onChange(getTodayIsoDate());
   };
@@ -68,6 +71,7 @@ export function DateInput({
       editable={editable}
       error={error}
       helperText={helperText}
+      style={TABULAR_NUMS_STYLE}
       accessibilityLabel={`${label}, ${displayValue || "vazio"}`}
       rightAdornment={
         editable ? (
@@ -75,9 +79,18 @@ export function DateInput({
             onPress={handleSetToday}
             accessibilityRole="button"
             accessibilityLabel="Preencher com a data de hoje"
-            className="min-h-11 items-center justify-center rounded-xl px-2.5 active:bg-foreground/10"
+            className="min-h-11 items-center justify-center px-3"
+            style={({ pressed }) => [
+              { borderRadius: RADII.inner },
+              pressed && { backgroundColor: theme.primarySoft },
+            ]}
           >
-            <Text className="text-xs font-semibold" style={{ color: theme.primary }}>Hoje</Text>
+            <Text
+              className="text-xs font-semibold"
+              style={{ color: theme.primary }}
+            >
+              Hoje
+            </Text>
           </Pressable>
         ) : null
       }

@@ -47,7 +47,7 @@ function AppNavigator() {
         <Stack.Screen
           name="fixed-expenses"
           options={{
-            title: "Gastos fixos",
+            title: "Assinaturas e fixos",
           }}
         />
         <Stack.Screen
@@ -59,7 +59,7 @@ function AppNavigator() {
         <Stack.Screen
           name="backup"
           options={{
-            title: "Backup e exportação",
+            title: "Cópia de segurança",
           }}
         />
       </Stack>

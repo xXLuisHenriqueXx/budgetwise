@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { Copy, Repeat } from "iconsax-react-nativejs";
+import { Copy, Repeat, Trash } from "iconsax-react-nativejs";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -29,7 +29,17 @@ import { useCatalog, useExpenseDetail } from "@/hooks";
 import { usePreferences } from "@/providers/PreferencesProvider";
 import { ValidationError } from "@/services/errors";
 import { MAX_NOTES_LENGTH } from "@/services/validation";
-import { EXPENSE_TYPE_LABELS, getCategoryColor } from "@/theme/tokens";
+import {
+  EXPENSE_TYPE_LABELS,
+  getCategoryColor,
+  RADII,
+  TABULAR_NUMS_STYLE,
+} from "@/theme/tokens";
+import {
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+  triggerWarningHaptic,
+} from "@/utils/haptics";
 
 interface ExpenseDetailFormProps {
   expense: ExpenseWithCategory;
@@ -89,6 +99,7 @@ function ExpenseDetailForm({
         notes: notes.trim().length > 0 ? notes.trim() : null,
       });
 
+      void triggerSuccessHaptic();
       onSuccessBack();
     } catch (err) {
       if (err instanceof ValidationError) {
@@ -111,6 +122,7 @@ function ExpenseDetailForm({
       setSubmitError(null);
       await onDelete();
       setConfirmDeleteVisible(false);
+      void triggerSuccessHaptic();
       onSuccessBack();
     } catch (err) {
       setConfirmDeleteVisible(false);
@@ -128,63 +140,68 @@ function ExpenseDetailForm({
     <>
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
       >
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
         >
-          <View className="flex-row items-center justify-between">
-            <Text
-              className="text-sm font-medium"
-              style={{ color: theme.mutedForeground }}
+          <View className="flex-row items-center justify-between px-0.5">
+            <View
+              className="rounded-full px-3 py-1"
+              style={{ backgroundColor: theme.surfaceElevated }}
             >
-              Tipo: {EXPENSE_TYPE_LABELS[expense.type]}
-            </Text>
+              <Text
+                className="text-xs font-semibold"
+                style={{ color: theme.foreground }}
+              >
+                {EXPENSE_TYPE_LABELS[expense.type]}
+              </Text>
+            </View>
             {expense.billingMonth ? (
               <Text
                 className="text-xs font-medium"
-                style={{ color: theme.mutedForeground }}
+                style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
               >
-                Referência: {expense.billingMonth}
+                Mês {expense.billingMonth}
               </Text>
             ) : null}
           </View>
 
           {isFixed ? (
-            <Card
-              className="gap-y-3"
+            <View
+              className="gap-y-3 p-4"
               style={{
                 backgroundColor: theme.primarySoft,
-                borderColor: theme.primary,
+                borderRadius: RADII.card,
               }}
             >
               <Text
                 className="text-sm leading-5"
                 style={{ color: theme.foreground }}
               >
-                Este lançamento é uma ocorrência mensal de um gasto fixo.
-                Alterações feitas aqui afetam somente este mês e não modificam
-                meses anteriores nem a assinatura recorrente.
+                Este gasto faz parte de uma assinatura fixa. Alterar aqui muda
+                apenas este mês e não mexe nos meses anteriores.
               </Text>
               <Button
-                label="Gerenciar assinatura recorrente"
+                label="Gerenciar assinaturas"
                 variant="outline"
                 size="sm"
                 onPress={onManageFixed}
               >
                 <Repeat size={16} color={theme.primary} variant="Linear" />
               </Button>
-            </Card>
+            </View>
           ) : null}
 
           {submitError ? (
-            <Card
-              className="py-3.5"
+            <View
+              className="px-4 py-3.5"
               style={{
                 backgroundColor: theme.errorSoft,
-                borderColor: theme.error,
+                borderRadius: RADII.control,
               }}
             >
               <Text
@@ -194,22 +211,13 @@ function ExpenseDetailForm({
               >
                 {submitError}
               </Text>
-            </Card>
+            </View>
           ) : null}
 
           <Card className="gap-y-5">
-            <Input
-              label="Título"
-              value={title}
-              onChangeText={(val) => {
-                setTitle(val);
-                clearFieldError("title");
-              }}
-              error={fieldErrors.title}
-            />
-
             <CurrencyInput
               label="Valor"
+              size="hero"
               amountCents={amountCents}
               onChangeAmountCents={(cents) => {
                 setAmountCents(cents);
@@ -217,6 +225,16 @@ function ExpenseDetailForm({
               }}
               enableCalculator
               error={fieldErrors.amountCents}
+            />
+
+            <Input
+              label="Descrição"
+              value={title}
+              onChangeText={(val) => {
+                setTitle(val);
+                clearFieldError("title");
+              }}
+              error={fieldErrors.title}
             />
 
             {isFixed ? (
@@ -228,17 +246,18 @@ function ExpenseDetailForm({
                   Categoria
                 </Text>
                 <View
-                  className="min-h-12 justify-center rounded-2xl border px-3.5"
+                  className="min-h-12 justify-center border px-3.5"
                   style={{
                     backgroundColor: theme.background,
                     borderColor: theme.border,
+                    borderRadius: RADII.control,
                   }}
                 >
                   <Text
                     className="text-sm font-medium"
                     style={{ color: theme.mutedForeground }}
                   >
-                    {expense.categoryName} (somente leitura)
+                    {expense.categoryName}
                   </Text>
                 </View>
               </View>
@@ -258,6 +277,7 @@ function ExpenseDetailForm({
                       dotColor={getCategoryColor(category.id, index)}
                       selected={categoryId === category.id}
                       onPress={() => {
+                        void triggerSelectionHaptic();
                         setCategoryId(category.id);
                         clearFieldError("categoryId");
                       }}
@@ -293,7 +313,7 @@ function ExpenseDetailForm({
                 setNotes(val);
                 clearFieldError("notes");
               }}
-              placeholder="Adicione detalhes opcionais sobre este gasto"
+              placeholder="Adicione detalhes se quiser"
               maxLength={MAX_NOTES_LENGTH}
               multiline
               numberOfLines={2}
@@ -316,29 +336,42 @@ function ExpenseDetailForm({
                 variant="outline"
                 disabled={isSaving || isDeleting}
                 accessibilityLabel="Duplicar gasto"
-                onPress={onDuplicate}
+                onPress={() => {
+                  void triggerSelectionHaptic();
+                  onDuplicate();
+                }}
               >
                 <Copy size={18} color={theme.primary} variant="Linear" />
               </Button>
             ) : null}
+          </View>
 
+          <View
+            className="mt-3 gap-y-2.5 border-t pt-5"
+            style={{ borderColor: theme.border }}
+          >
             <Button
               label="Excluir gasto"
-              variant="destructive"
+              variant="destructiveSoft"
               disabled={isSaving || isDeleting}
-              onPress={() => setConfirmDeleteVisible(true)}
-            />
+              onPress={() => {
+                void triggerWarningHaptic();
+                setConfirmDeleteVisible(true);
+              }}
+            >
+              <Trash size={18} color={theme.error} variant="Linear" />
+            </Button>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
       <ConfirmDialog
         visible={confirmDeleteVisible}
-        title="Excluir gasto?"
+        title="Excluir este gasto?"
         description={
           isFixed
-            ? "Esta ocorrência será removida apenas deste mês e não será recriada automaticamente ao reabrir este período."
-            : "Esta ação remove o gasto permanentemente do histórico mensal."
+            ? "Ele será removido apenas deste mês e não aparecerá novamente neste período."
+            : "Ele será removido permanentemente deste mês."
         }
         confirmLabel="Excluir"
         cancelLabel="Cancelar"
