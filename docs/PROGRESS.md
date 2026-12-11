@@ -4,7 +4,7 @@
 
 - **Versão alvo:** v1.0.0
 - **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/dashboard-filters` (baseada em `dev`)
+- **Branch atual:** `feature/expense-crud-ui` (baseada em `dev`)
 
 ## Checklist de Fases
 
@@ -13,7 +13,7 @@
 - [x] 02 — Camada SQLite, migrations, índices, seed e repositories
 - [x] 03 — Services/Use Cases, validações, transações e geração de gastos fixos
 - [x] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
-- [ ] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
+- [x] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas
@@ -43,7 +43,12 @@
   - **Biblioteca de gráficos escolhida:** `react-native-svg` (`15.16.0`, já instalada e oficialmente alinhada ao Expo SDK 58 / React 19.3 / RN 0.88 New Architecture) com componentes próprios bem tipados (`CategoryBreakdownChart` em donut SVG + legenda textual e `ExpenseTypeChart` em barra empilhada SVG + cards com ícone/valor/%), evitando dependências pesadas ou incompatíveis com Expo Go / React Compiler.
   - **Design tokens e UI base:** `src/theme/tokens.ts` e `src/components/ui/` (`Button`, `Card`, `Input`, `Chip`, `EmptyState`, `ErrorState`, `LoadingState`, `ConfirmDialog`) com `accessibilityRole`, `accessibilityLabel` e alvos de toque `>= 44x44`.
   - **Hooks e Dashboard:** `useMonth`, `useExpenseFilters` (debounce de 250ms), `useCategories` e `useExpenses` (recarregamento via `useFocusEffect`, chamadas sequenciais para evitar contenção de transação SQLite e proteção contra race conditions). Tela `/` em `FlatList` única com `ListHeaderComponent` memoizado, estados vazios distintos (mês vazio vs filtro sem resultado), botão de destaque para `/expenses/add` e atalho para `/fixed-expenses`. Removidos protótipos obsoletos (`GeneralInfo.tsx`, `AppTabs.tsx`, `getGreetings.ts`).
+- **Etapa 05 — Fluxos de Cadastro, Edição/Exclusão e Gestão de Gastos Fixos:**
+  - `src/components/expenses/`: `CurrencyInput` (máscara `R$` baseada 100% em dígitos inteiros sem float), `DateInput` (máscara `DD/MM/AAAA` com validação de calendário real entregando `YYYY-MM-DD` + atalho "Hoje") e `inputMasks.ts` com 6 testes unitários dedicados.
+  - `src/hooks/`: adicionados `useCatalog`, `useCreateExpense`, `useExpenseDetail` e `useFixedExpenses` mantendo fluxo estrito `UI -> Hooks -> Services`.
+  - Telas implementadas: `/expenses/add` (modos Variável e Fixo com catálogo + "Outro serviço", preenchimento automático do preço do plano e categoria somente leitura), `/expenses/[id]` (edição com aviso explícito e atalho para `/fixed-expenses` quando fixo + exclusão com `ConfirmDialog`) e `/fixed-expenses` (seções Ativas/Inativas, edição de plano/valor sem alterar histórico passado com toggle `applyToCurrentMonth`, e pausar/reativar com `ConfirmDialog`).
+  - `src/app/_layout.tsx`: `Stack` configurado com títulos em português e transições limpas para `/`, `/expenses/add`, `/expenses/[id]` e `/fixed-expenses`.
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/dashboard-filters` em `dev`.
+  - Revisar e fazer merge de `feature/expense-crud-ui` em `dev`.
   - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
-  - Iniciar Etapa 05 (`feature/expense-crud-ui`) implementando `/expenses/add`, `/expenses/[id]` e `/fixed-expenses`.
+  - Iniciar Etapa 06 (`release/v1.0.0`) para QA completo dos critérios de aceite da V1 e preparação da release.

@@ -1,4 +1,13 @@
+export { useCatalog, type UseCatalogResult } from "@/hooks/useCatalog";
 export { useCategories, type UseCategoriesResult } from "@/hooks/useCategories";
+export {
+  useCreateExpense,
+  type UseCreateExpenseResult,
+} from "@/hooks/useCreateExpense";
+export {
+  useExpenseDetail,
+  type UseExpenseDetailResult,
+} from "@/hooks/useExpenseDetail";
 export {
   buildServiceExpenseFilters,
   hasActiveExpenseFilters,
@@ -8,4 +17,8 @@ export {
   type UseExpenseFiltersResult,
 } from "@/hooks/useExpenseFilters";
 export { useExpenses, type UseExpensesResult } from "@/hooks/useExpenses";
+export {
+  useFixedExpenses,
+  type UseFixedExpensesResult,
+} from "@/hooks/useFixedExpenses";
 export { useMonth, type UseMonthResult } from "@/hooks/useMonth";
