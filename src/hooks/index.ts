@@ -1,3 +1,8 @@
+export {
+  useBackup,
+  type PendingBackupRestore,
+  type UseBackupResult,
+} from "@/hooks/useBackup";
 export { useCatalog, type UseCatalogResult } from "@/hooks/useCatalog";
 export { useCategories, type UseCategoriesResult } from "@/hooks/useCategories";
 export {
