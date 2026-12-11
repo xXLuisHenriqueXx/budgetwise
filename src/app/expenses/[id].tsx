@@ -26,8 +26,10 @@ import { EXPENSE_TYPE } from "@/domain/constants/expense";
 import type { Category, ExpenseWithCategory } from "@/domain/entities";
 import type { IsoDateString, UpdateExpenseInput } from "@/domain/types";
 import { useCatalog, useExpenseDetail } from "@/hooks";
+import { usePreferences } from "@/providers/PreferencesProvider";
 import { ValidationError } from "@/services/errors";
-import { COLORS, EXPENSE_TYPE_LABELS, getCategoryColor } from "@/theme/tokens";
+import { MAX_NOTES_LENGTH } from "@/services/validation";
+import { EXPENSE_TYPE_LABELS, getCategoryColor } from "@/theme/tokens";
 
 interface ExpenseDetailFormProps {
   expense: ExpenseWithCategory;
@@ -48,12 +50,14 @@ function ExpenseDetailForm({
   onManageFixed,
   onSuccessBack,
 }: ExpenseDetailFormProps) {
+  const { theme } = usePreferences();
   const [title, setTitle] = useState(expense.title);
   const [amountCents, setAmountCents] = useState(expense.amountCents);
   const [categoryId, setCategoryId] = useState(expense.categoryId);
   const [expenseDate, setExpenseDate] = useState<IsoDateString>(
     expense.expenseDate,
   );
+  const [notes, setNotes] = useState(expense.notes ?? "");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -82,6 +86,7 @@ function ExpenseDetailForm({
         amountCents,
         categoryId: isFixed ? undefined : categoryId,
         expenseDate,
+        notes: notes.trim().length > 0 ? notes.trim() : null,
       });
 
       onSuccessBack();
@@ -131,19 +136,34 @@ function ExpenseDetailForm({
           keyboardShouldPersistTaps="handled"
         >
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-medium text-foreground/70">
+            <Text
+              className="text-sm font-medium"
+              style={{ color: theme.mutedForeground }}
+            >
               Tipo: {EXPENSE_TYPE_LABELS[expense.type]}
             </Text>
             {expense.billingMonth ? (
-              <Text className="text-xs font-medium text-foreground/60">
+              <Text
+                className="text-xs font-medium"
+                style={{ color: theme.mutedForeground }}
+              >
                 Referência: {expense.billingMonth}
               </Text>
             ) : null}
           </View>
 
           {isFixed ? (
-            <Card className="gap-y-3 border-primary/40 bg-primary/10">
-              <Text className="text-sm leading-5 text-foreground">
+            <Card
+              className="gap-y-3"
+              style={{
+                backgroundColor: theme.primarySoft,
+                borderColor: theme.primary,
+              }}
+            >
+              <Text
+                className="text-sm leading-5"
+                style={{ color: theme.foreground }}
+              >
                 Este lançamento é uma ocorrência mensal de um gasto fixo.
                 Alterações feitas aqui afetam somente este mês e não modificam
                 meses anteriores nem a assinatura recorrente.
@@ -154,16 +174,23 @@ function ExpenseDetailForm({
                 size="sm"
                 onPress={onManageFixed}
               >
-                <Repeat size={16} color={COLORS.primary} variant="Linear" />
+                <Repeat size={16} color={theme.primary} variant="Linear" />
               </Button>
             </Card>
           ) : null}
 
           {submitError ? (
-            <Card className="border-error/40 bg-error/10 py-3.5">
+            <Card
+              className="py-3.5"
+              style={{
+                backgroundColor: theme.errorSoft,
+                borderColor: theme.error,
+              }}
+            >
               <Text
                 accessibilityRole="alert"
-                className="text-sm font-medium text-error"
+                className="text-sm font-medium"
+                style={{ color: theme.error }}
               >
                 {submitError}
               </Text>
@@ -188,23 +215,39 @@ function ExpenseDetailForm({
                 setAmountCents(cents);
                 clearFieldError("amountCents");
               }}
+              enableCalculator
               error={fieldErrors.amountCents}
             />
 
             {isFixed ? (
               <View className="gap-y-1.5">
-                <Text className="text-sm font-medium text-foreground">
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: theme.foreground }}
+                >
                   Categoria
                 </Text>
-                <View className="min-h-12 justify-center rounded-2xl border border-foreground/10 bg-background/60 px-3.5">
-                  <Text className="text-sm font-medium text-foreground/80">
+                <View
+                  className="min-h-12 justify-center rounded-2xl border px-3.5"
+                  style={{
+                    backgroundColor: theme.background,
+                    borderColor: theme.border,
+                  }}
+                >
+                  <Text
+                    className="text-sm font-medium"
+                    style={{ color: theme.mutedForeground }}
+                  >
                     {expense.categoryName} (somente leitura)
                   </Text>
                 </View>
               </View>
             ) : (
               <View className="gap-y-2">
-                <Text className="text-sm font-medium text-foreground">
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: theme.foreground }}
+                >
                   Categoria
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -224,7 +267,8 @@ function ExpenseDetailForm({
                 {fieldErrors.categoryId ? (
                   <Text
                     accessibilityLiveRegion="polite"
-                    className="text-xs font-medium text-error"
+                    className="text-xs font-medium"
+                    style={{ color: theme.error }}
                   >
                     {fieldErrors.categoryId}
                   </Text>
@@ -240,6 +284,21 @@ function ExpenseDetailForm({
                 clearFieldError("expenseDate");
               }}
               error={fieldErrors.expenseDate}
+            />
+
+            <Input
+              label="Observação (opcional)"
+              value={notes}
+              onChangeText={(val) => {
+                setNotes(val);
+                clearFieldError("notes");
+              }}
+              placeholder="Adicione detalhes opcionais sobre este gasto"
+              maxLength={MAX_NOTES_LENGTH}
+              multiline
+              numberOfLines={2}
+              helperText={`${notes.length}/${MAX_NOTES_LENGTH}`}
+              error={fieldErrors.notes}
             />
           </Card>
 
@@ -259,7 +318,7 @@ function ExpenseDetailForm({
                 accessibilityLabel="Duplicar gasto"
                 onPress={onDuplicate}
               >
-                <Copy size={18} color={COLORS.primary} variant="Linear" />
+                <Copy size={18} color={theme.primary} variant="Linear" />
               </Button>
             ) : null}
 
@@ -294,6 +353,7 @@ function ExpenseDetailForm({
 
 export default function ExpenseDetailScreen() {
   const router = useRouter();
+  const { theme } = usePreferences();
   const params = useLocalSearchParams<{ id?: string }>();
   const expenseId = typeof params.id === "string" ? params.id : "";
 
@@ -303,7 +363,11 @@ export default function ExpenseDetailScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+      <SafeAreaView
+        className="flex-1"
+        style={{ backgroundColor: theme.background }}
+        edges={["bottom"]}
+      >
         <LoadingState message="Carregando detalhes do gasto..." />
       </SafeAreaView>
     );
@@ -311,7 +375,11 @@ export default function ExpenseDetailScreen() {
 
   if (error) {
     return (
-      <SafeAreaView className="flex-1 bg-background p-4" edges={["bottom"]}>
+      <SafeAreaView
+        className="flex-1 p-4"
+        style={{ backgroundColor: theme.background }}
+        edges={["bottom"]}
+      >
         <ErrorState
           title="Erro ao carregar gasto"
           message={error.message}
@@ -323,7 +391,11 @@ export default function ExpenseDetailScreen() {
 
   if (isNotFound || !expense) {
     return (
-      <SafeAreaView className="flex-1 bg-background p-4" edges={["bottom"]}>
+      <SafeAreaView
+        className="flex-1 p-4"
+        style={{ backgroundColor: theme.background }}
+        edges={["bottom"]}
+      >
         <EmptyState
           title="Gasto não encontrado"
           description="Este registro pode ter sido excluído ou não está mais disponível."
@@ -335,7 +407,11 @@ export default function ExpenseDetailScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: theme.background }}
+      edges={["bottom"]}
+    >
       <ExpenseDetailForm
         key={`${expense.id}-${expense.updatedAt}`}
         expense={expense}

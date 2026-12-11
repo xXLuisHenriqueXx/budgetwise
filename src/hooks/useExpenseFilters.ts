@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { ExpenseType } from "@/domain/constants/expense";
-import type { ExpenseFilters } from "@/domain/types";
+import type {
+  ExpenseFilters,
+  ExpensePeriodFilter,
+  ExpenseSortBy,
+} from "@/domain/types";
 
 export type ExpenseTypeFilter = "ALL" | ExpenseType;
 
@@ -9,6 +13,8 @@ export interface ExpenseFilterState {
   search: string;
   categoryId: string | null;
   type: ExpenseTypeFilter;
+  period?: ExpensePeriodFilter;
+  sortBy?: ExpenseSortBy;
 }
 
 export interface UseExpenseFiltersResult {
@@ -16,11 +22,16 @@ export interface UseExpenseFiltersResult {
   debouncedSearch: string;
   categoryId: string | null;
   type: ExpenseTypeFilter;
+  period: ExpensePeriodFilter;
+  sortBy: ExpenseSortBy;
   filters: ExpenseFilters;
   hasActiveFilters: boolean;
   setSearch: (value: string) => void;
   setCategoryId: (categoryId: string | null) => void;
   setType: (type: ExpenseTypeFilter) => void;
+  setPeriod: (period: ExpensePeriodFilter) => void;
+  setSortBy: (sortBy: ExpenseSortBy) => void;
+  resetPeriod: () => void;
   resetFilters: () => void;
 }
 
@@ -30,7 +41,8 @@ export function hasActiveExpenseFilters(state: ExpenseFilterState): boolean {
   return (
     state.search.trim().length > 0 ||
     state.categoryId !== null ||
-    state.type !== "ALL"
+    state.type !== "ALL" ||
+    (state.period !== undefined && state.period !== "FULL_MONTH")
   );
 }
 
@@ -42,6 +54,8 @@ export function buildServiceExpenseFilters(
     search: trimmedSearch.length > 0 ? trimmedSearch : undefined,
     categoryId: state.categoryId,
     type: state.type === "ALL" ? null : state.type,
+    period: state.period ?? "FULL_MONTH",
+    sortBy: state.sortBy ?? "DATE_DESC",
   };
 }
 
@@ -50,6 +64,8 @@ export function useExpenseFilters(): UseExpenseFiltersResult {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [type, setType] = useState<ExpenseTypeFilter>("ALL");
+  const [period, setPeriod] = useState<ExpensePeriodFilter>("FULL_MONTH");
+  const [sortBy, setSortBy] = useState<ExpenseSortBy>("DATE_DESC");
 
   useEffect(() => {
     if (search.trim().length === 0) {
@@ -72,11 +88,16 @@ export function useExpenseFilters(): UseExpenseFiltersResult {
     }
   }, []);
 
+  const resetPeriod = useCallback(() => {
+    setPeriod("FULL_MONTH");
+  }, []);
+
   const resetFilters = useCallback(() => {
     setSearchState("");
     setDebouncedSearch("");
     setCategoryId(null);
     setType("ALL");
+    setPeriod("FULL_MONTH");
   }, []);
 
   const filters = useMemo(
@@ -85,8 +106,10 @@ export function useExpenseFilters(): UseExpenseFiltersResult {
         search: debouncedSearch,
         categoryId,
         type,
+        period,
+        sortBy,
       }),
-    [debouncedSearch, categoryId, type],
+    [debouncedSearch, categoryId, type, period, sortBy],
   );
 
   const hasActiveFilters = useMemo(
@@ -95,8 +118,10 @@ export function useExpenseFilters(): UseExpenseFiltersResult {
         search,
         categoryId,
         type,
+        period,
+        sortBy,
       }),
-    [search, categoryId, type],
+    [search, categoryId, type, period, sortBy],
   );
 
   return {
@@ -104,11 +129,16 @@ export function useExpenseFilters(): UseExpenseFiltersResult {
     debouncedSearch,
     categoryId,
     type,
+    period,
+    sortBy,
     filters,
     hasActiveFilters,
     setSearch,
     setCategoryId,
     setType,
+    setPeriod,
+    setSortBy,
+    resetPeriod,
     resetFilters,
   };
 }

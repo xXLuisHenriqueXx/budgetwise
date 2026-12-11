@@ -3,7 +3,8 @@ import Svg, { Circle, G } from "react-native-svg";
 
 import { Card } from "@/components/ui/Card";
 import type { CategorySummaryItem } from "@/domain/types";
-import { COLORS, getCategoryColor } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
+import { getCategoryColor } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 
 export interface CategoryBreakdownChartProps {
@@ -53,13 +54,18 @@ export function CategoryBreakdownChart({
   items,
   totalCents,
 }: CategoryBreakdownChartProps) {
+  const { theme, maskCurrency } = usePreferences();
+
   if (items.length === 0 || totalCents <= 0) {
     return (
       <Card className="gap-y-2">
-        <Text className="text-base font-semibold text-foreground">
+        <Text
+          className="text-base font-semibold"
+          style={{ color: theme.foreground }}
+        >
           Gastos por categoria
         </Text>
-        <Text className="text-sm text-foreground/65">
+        <Text className="text-sm" style={{ color: theme.mutedForeground }}>
           Nenhum gasto registrado neste mês para exibir no gráfico.
         </Text>
       </Card>
@@ -71,12 +77,17 @@ export function CategoryBreakdownChart({
   return (
     <Card className="gap-y-4">
       <View className="flex-row items-center justify-between">
-        <Text className="text-base font-semibold text-foreground">
+        <Text
+          className="text-base font-semibold"
+          style={{ color: theme.foreground }}
+        >
           Gastos por categoria
         </Text>
-        <Text className="text-xs font-medium text-foreground/65">
-          {items.length}{" "}
-          {items.length === 1 ? "categoria" : "categorias"}
+        <Text
+          className="text-xs font-medium"
+          style={{ color: theme.mutedForeground }}
+        >
+          {items.length} {items.length === 1 ? "categoria" : "categorias"}
         </Text>
       </View>
 
@@ -92,7 +103,7 @@ export function CategoryBreakdownChart({
                 cx={CHART_SIZE / 2}
                 cy={CHART_SIZE / 2}
                 r={RADIUS}
-                stroke={COLORS.surfaceElevated}
+                stroke={theme.surfaceElevated}
                 strokeWidth={STROKE_WIDTH}
                 fill="none"
               />
@@ -114,12 +125,15 @@ export function CategoryBreakdownChart({
           </Svg>
 
           <View className="absolute items-center px-3">
-            <Text className="text-xs text-foreground/65">Total</Text>
+            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+              Total
+            </Text>
             <Text
               numberOfLines={1}
-              className="text-sm font-bold text-foreground"
+              className="text-sm font-bold"
+              style={{ color: theme.foreground }}
             >
-              {formatCurrency(totalCents)}
+              {maskCurrency(formatCurrency(totalCents))}
             </Text>
           </View>
         </View>
@@ -138,17 +152,24 @@ export function CategoryBreakdownChart({
               />
               <Text
                 numberOfLines={1}
-                className="flex-1 text-sm font-medium text-foreground"
+                className="flex-1 text-sm font-medium"
+                style={{ color: theme.foreground }}
               >
                 {item.categoryName}
               </Text>
             </View>
 
             <View className="flex-row items-center gap-x-2">
-              <Text className="text-sm font-semibold text-foreground">
-                {formatCurrency(item.totalCents)}
+              <Text
+                className="text-sm font-semibold"
+                style={{ color: theme.foreground }}
+              >
+                {maskCurrency(formatCurrency(item.totalCents))}
               </Text>
-              <Text className="w-10 text-right text-xs font-medium text-foreground/65">
+              <Text
+                className="w-10 text-right text-xs font-medium"
+                style={{ color: theme.mutedForeground }}
+              >
                 {item.percentage}%
               </Text>
             </View>

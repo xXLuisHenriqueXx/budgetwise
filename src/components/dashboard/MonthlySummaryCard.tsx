@@ -1,10 +1,17 @@
-import { InfoCircle, Minus, TrendDown, TrendUp } from "iconsax-react-nativejs";
+import {
+  InfoCircle,
+  Minus,
+  TrendDown,
+  TrendUp,
+  Wallet2,
+  Warning2,
+} from "iconsax-react-nativejs";
 import { Text, View } from "react-native";
 
 import { Card } from "@/components/ui/Card";
 import type { MonthlySummary } from "@/domain/types";
-import { cn } from "@/lib/utils";
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
+import { calculateBudgetProgress } from "@/utils/calculations";
 import { formatMonthlyComparison } from "@/utils/comparison";
 import { formatCurrency } from "@/utils/currency";
 
@@ -13,69 +20,148 @@ export interface MonthlySummaryCardProps {
 }
 
 export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
+  const { theme, maskCurrency, monthlyBudgetLimitCents } = usePreferences();
   const comparison = formatMonthlyComparison(summary);
-  const formattedTotal = formatCurrency(summary.totalCents);
+  const formattedTotal = maskCurrency(formatCurrency(summary.totalCents));
+
+  const budgetProgress =
+    monthlyBudgetLimitCents && monthlyBudgetLimitCents > 0
+      ? calculateBudgetProgress(summary.totalCents, monthlyBudgetLimitCents)
+      : null;
+
+  const progressFillPercent = budgetProgress
+    ? Math.min(100, Math.max(0, budgetProgress.percentage))
+    : 0;
 
   return (
-    <Card className="gap-y-3">
+    <Card className="gap-y-3.5">
       <View className="gap-y-1">
-        <Text className="text-sm font-medium text-foreground/70">
+        <Text
+          className="text-sm font-medium"
+          style={{ color: theme.mutedForeground }}
+        >
           Total gasto no mês
         </Text>
         <Text
           accessibilityLabel={`Total gasto no mês: ${formattedTotal}`}
-          className="text-4xl font-bold tracking-tight text-foreground"
+          className="text-4xl font-bold tracking-tight"
+          style={{ color: theme.foreground }}
         >
           {formattedTotal}
         </Text>
+
+        {summary.dailyAverageCents !== null ? (
+          <Text
+            className="text-xs font-medium"
+            style={{ color: theme.mutedForeground }}
+          >
+            Média: {maskCurrency(formatCurrency(summary.dailyAverageCents))}/dia
+          </Text>
+        ) : null}
       </View>
 
       {comparison ? (
         <View className="flex-row flex-wrap items-center gap-2">
           <View
             accessibilityLabel={comparison.text}
-            className={cn(
-              "flex-row items-center gap-x-1.5 rounded-full px-3 py-1.5",
-              comparison.trend === "up" && "bg-error/15",
-              comparison.trend === "down" && "bg-success/15",
-              (comparison.trend === "equal" ||
-                comparison.trend === "no-baseline") &&
-                "bg-foreground/10",
-            )}
+            className="flex-row items-center gap-x-1.5 rounded-full px-3 py-1.5"
+            style={{
+              backgroundColor:
+                comparison.trend === "up"
+                  ? theme.errorSoft
+                  : comparison.trend === "down"
+                    ? theme.successSoft
+                    : theme.surfaceElevated,
+            }}
           >
             {comparison.trend === "up" ? (
-              <TrendUp size={16} color={COLORS.error} variant="Bold" />
+              <TrendUp size={16} color={theme.error} variant="Bold" />
             ) : comparison.trend === "down" ? (
-              <TrendDown size={16} color={COLORS.success} variant="Bold" />
+              <TrendDown size={16} color={theme.success} variant="Bold" />
             ) : comparison.trend === "equal" ? (
-              <Minus size={16} color={COLORS.foreground} variant="Linear" />
+              <Minus size={16} color={theme.foreground} variant="Linear" />
             ) : (
               <InfoCircle
                 size={16}
-                color={COLORS.mutedForeground}
+                color={theme.mutedForeground}
                 variant="Linear"
               />
             )}
 
             <Text
-              className={cn(
-                "text-xs font-semibold",
-                comparison.trend === "up" && "text-error",
-                comparison.trend === "down" && "text-success",
-                (comparison.trend === "equal" ||
-                  comparison.trend === "no-baseline") &&
-                  "text-foreground/80",
-              )}
+              className="text-xs font-semibold"
+              style={{
+                color:
+                  comparison.trend === "up"
+                    ? theme.error
+                    : comparison.trend === "down"
+                      ? theme.success
+                      : theme.foreground,
+              }}
             >
               {comparison.text}
             </Text>
           </View>
 
           {summary.previousMonthTotalCents > 0 ? (
-            <Text className="text-xs text-foreground/60">
-              ({formatCurrency(summary.previousMonthTotalCents)})
+            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+              ({maskCurrency(formatCurrency(summary.previousMonthTotalCents))})
             </Text>
           ) : null}
+        </View>
+      ) : null}
+
+      {budgetProgress && monthlyBudgetLimitCents ? (
+        <View
+          className="gap-y-2 rounded-2xl border p-3"
+          style={{
+            backgroundColor: budgetProgress.isExceeded
+              ? theme.errorSoft
+              : theme.background,
+            borderColor: budgetProgress.isExceeded ? theme.error : theme.border,
+          }}
+        >
+          <View className="flex-row items-center justify-between gap-x-2">
+            <View className="flex-1 flex-row items-center gap-x-1.5">
+              {budgetProgress.isExceeded ? (
+                <Warning2 size={16} color={theme.error} variant="Bold" />
+              ) : (
+                <Wallet2 size={16} color={theme.primary} variant="Bold" />
+              )}
+              <Text
+                className="flex-1 text-xs font-semibold"
+                style={{
+                  color: budgetProgress.isExceeded
+                    ? theme.error
+                    : theme.foreground,
+                }}
+              >
+                {budgetProgress.isExceeded
+                  ? `Teto excedido em ${maskCurrency(formatCurrency(budgetProgress.exceededCents))}`
+                  : `${budgetProgress.percentage}% do teto · restam ${maskCurrency(formatCurrency(budgetProgress.remainingCents))}`}
+              </Text>
+            </View>
+            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+              {maskCurrency(formatCurrency(monthlyBudgetLimitCents))}
+            </Text>
+          </View>
+
+          <View
+            className="h-2 w-full overflow-hidden rounded-full"
+            style={{ backgroundColor: theme.surfaceElevated }}
+          >
+            <View
+              className="h-full rounded-full"
+              style={{
+                width: `${progressFillPercent}%`,
+                backgroundColor: budgetProgress.isExceeded
+                  ? theme.error
+                  : budgetProgress.percentage >= 85
+                    ? theme.alert
+                    : theme.primary,
+              }}
+            />
+          </View>
         </View>
       ) : null}
     </Card>
