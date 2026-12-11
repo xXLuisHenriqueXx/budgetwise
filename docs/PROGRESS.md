@@ -16,6 +16,7 @@
 - [x] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
 - [x] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
 - [x] 05c — Polimento de UX diário: atalhos "Mais usados", lista por dia com ordenação/período, modo privacidade, calculadora no valor, média diária, observações, teto mensal e tema escuro
+- [ ] 05d — Polimento visual e UX mobile-first (referências Mobbin + fundamentos UI/UX + revisão Unslop)
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas
