@@ -3,8 +3,8 @@
 ## Status Geral
 
 - **Versão alvo:** v1.0.0
-- **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, `expo-file-system` `58.0.17`, `expo-sharing` `58.0.24`, `expo-document-picker` `58.0.5`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/daily-ux-polish` (baseada em `dev`)
+- **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, `expo-file-system` `58.0.17`, `expo-sharing` `58.0.24`, `expo-document-picker` `58.0.5`, `expo-haptics` `58.0.8`, TypeScript `6.0.3`)
+- **Branch atual:** `feature/ui-ux-polish` (baseada em `dev`)
 
 ## Checklist de Fases
 
@@ -16,7 +16,7 @@
 - [x] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
 - [x] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
 - [x] 05c — Polimento de UX diário: atalhos "Mais usados", lista por dia com ordenação/período, modo privacidade, calculadora no valor, média diária, observações, teto mensal e tema escuro
-- [ ] 05d — Polimento visual e UX mobile-first (referências Mobbin + fundamentos UI/UX + revisão Unslop)
+- [x] 05d — Polimento visual e UX mobile-first (referências Mobbin + fundamentos UI/UX + revisão Unslop)
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas
@@ -62,7 +62,13 @@
   - Utilitários inteiros puros: `currencyCalculator.ts` (`+`, `-`, `÷2` exclusivamente em centavos inteiros), `calculateDailyAverageCents`, `calculateBudgetProgress`, `formatExpenseSectionDate`, `getSubPeriodRangeWithinMonth` e `groupExpensesByDate`.
   - Tema Claro/Escuro/Sistema: paletas WCAG AA `lightTheme` e `darkTheme` em `src/theme/tokens.ts`, `userInterfaceStyle: "automatic"` em `app.json`, `PreferencesProvider` (tema, modo privacidade com `maskCurrency`, teto mensal) e tela `/settings` com aparência, teto mensal, privacidade e ações de backup integradas.
   - UX diária no Dashboard e formulários: `SectionList` agrupada por dia (`Hoje`/`Ontem`/`DD/MM`) com subtotal diário (ou seção única em `Maior valor`), busca em `title` + `notes`, filtros de período rápido (`Mês todo`/`7 dias`/`Hoje`) e ordenação, barra de progresso do teto + média diária no `MonthlySummaryCard`, atalhos "Mais usados" (`getFrequentVariableExpenses`), calculadora compacta no `CurrencyInput` e campo opcional de observação (`0/200`).
+- **Etapa 05d — Polimento Visual e UX Mobile-First (Fundamentos RN + Auditoria Unslop):**
+  - **Direção visual e tokens (`src/theme/tokens.ts`):** Sistema de raios consistentes (`RADII`: cards `20`, internos `12`, controles `14`, pílulas `999`), elevação sutil restrita ao modo claro (`LIGHT_CARD_SHADOW`), hairlines suaves (`border` em 9% de opacidade), `TABULAR_NUMS_STYLE` (`fontVariant: ['tabular-nums']`) aplicado em todos os valores monetários e percentuais, e `DatabaseProvider` respeitando o tema do sistema já na tela de boot.
+  - **Feedback tátil e micro-interações nativas:** Instalado `expo-haptics ~58.0.8` via `expo install` e criado utilitário seguro `src/utils/haptics.ts` (com fallback silencioso em ambientes sem suporte e testes dedicados em `src/utils/__tests__/haptics.test.ts`). Integrado em troca de mês, modo privacidade, filtros, atalhos "Mais usados", operadores da calculadora, salvamento e confirmações destrutivas, somado a feedback nativo de escala/opacidade e borda de foco nos inputs.
+  - **Hierarquia do Dashboard (`/`):** Cabeçalho mais calmo sem subtítulo genérico, alvos de toque `>= 44–48px` em todos os botões e setas do `MonthSelector`, resumo mensal com `tabular-nums` e barra de limite sem borda vermelha pesada, `ExpenseTypeChart` sem cards aninhados redundantes e `ExpenseFiltersBar` recolhível sob o botão compacto `Filtros` com contador de ativos mantendo a busca sempre visível.
+  - **Formulários e telas secundárias:** Valor em destaque (`CurrencyInput size="hero"`) no topo de `/expenses/add` e `/expenses/[id]`, `KeyboardAvoidingView` com botão principal de salvar acessível acima do teclado, área de exclusão visualmente separada com variante `destructiveSoft` + ícone `Trash` em `/expenses/[id]`, modal de edição de assinaturas com `KeyboardAvoidingView` e linguagem natural sem jargões técnicos em `/fixed-expenses`, `/settings` e `/backup` ("Dia a dia", "Guardar cópia de segurança", "Planilha do mês (Excel)", "Restaurar cópia salva").
+  - **Auditoria final Unslop e integridade:** Removidos rótulos `uppercase tracking-wide` nos cabeçalhos de seção, bordas neon em banners/cards de erro e textos técnicos; zero alterações em migrations, repositories, serviços ou regras de negócio (`expo-doctor` 20/20, `tsc --noEmit` limpo, ESLint 0 erros/warnings, Jest 20/20 suites / 122 testes).
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/daily-ux-polish` em `dev`.
+  - Revisar e fazer merge de `feature/ui-ux-polish` em `dev`.
   - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
   - Iniciar Etapa 06 (`release/v1.0.0`) para QA completo dos critérios de aceite da V1 e preparação da release.
