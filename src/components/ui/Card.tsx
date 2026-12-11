@@ -8,7 +8,10 @@ const Card = React.forwardRef<React.ComponentRef<typeof View>, ViewProps>(
     return (
       <View
         ref={ref}
-        className={cn("relative rounded-4xl bg-card p-6", className)}
+        className={cn(
+          "relative rounded-3xl border border-foreground/10 bg-card p-5",
+          className,
+        )}
         {...props}
       />
     );
