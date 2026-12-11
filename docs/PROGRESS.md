@@ -3,8 +3,8 @@
 ## Status Geral
 
 - **Versão alvo:** v1.0.0
-- **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/expense-crud-ui` (baseada em `dev`)
+- **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, `expo-file-system` `58.0.17`, `expo-sharing` `58.0.24`, `expo-document-picker` `58.0.5`, TypeScript `6.0.3`)
+- **Branch atual:** `feature/v1-enhancements` (baseada em `dev`)
 
 ## Checklist de Fases
 
@@ -14,7 +14,7 @@
 - [x] 03 — Services/Use Cases, validações, transações e geração de gastos fixos
 - [x] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
 - [x] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
-- [ ] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
+- [x] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas
@@ -49,7 +49,12 @@
   - `src/hooks/`: adicionados `useCatalog`, `useCreateExpense`, `useExpenseDetail` e `useFixedExpenses` mantendo fluxo estrito `UI -> Hooks -> Services`.
   - Telas implementadas: `/expenses/add` (modos Variável e Fixo com catálogo + "Outro serviço", preenchimento automático do preço do plano e categoria somente leitura), `/expenses/[id]` (edição com aviso explícito e atalho para `/fixed-expenses` quando fixo + exclusão com `ConfirmDialog`) e `/fixed-expenses` (seções Ativas/Inativas, edição de plano/valor sem alterar histórico passado com toggle `applyToCurrentMonth`, e pausar/reativar com `ConfirmDialog`).
   - `src/app/_layout.tsx`: `Stack` configurado com títulos em português e transições limpas para `/`, `/expenses/add`, `/expenses/[id]` e `/fixed-expenses`.
+- **Etapa 05b — Melhorias V1 (Backup JSON/CSV, Comparativo Mensal e Duplicar Gasto):**
+  - Dependências instaladas via `expo install`: `expo-file-system ~58.0.17` (usando API moderna não depreciada `File` e `Paths.cache`), `expo-sharing ~58.0.24` e `expo-document-picker ~58.0.5`.
+  - Backup e exportação: `src/utils/csv.ts` (BOM UTF-8 + `;` + escape RFC 4180 para Excel pt-BR), `src/database/repositories/backupRepository.ts` (exportação/restauração das 6 tabelas respeitando ordem de FKs), `src/services/backup/index.ts` (validação estrita prévia + restauração em transação atômica com rollback automático), `src/hooks/useBackup.ts` e tela `/backup` acessível pelo header do Dashboard com `ConfirmDialog` antes de sobrescrever dados locais e tratamento de `Sharing.isAvailableAsync() === false`.
+  - Badge comparativo mensal: `src/utils/comparison.ts` + `MonthlySummaryCard.tsx` exibindo o mês anterior explicitamente (`+8% em relação a julho`, `-12% em relação a dez/2025`), texto neutro quando mês anterior é zero (`Sem gastos em <mês>`), omissão quando ambos são zero e `"Mesmo valor que <mês>"` em empate.
+  - Duplicar gasto: atalho acessível "Duplicar gasto" em `ExpenseListItem` (gastos `VARIABLE`) e `/expenses/[id]`, pré-preenchendo `/expenses/add` com data de hoje (`getTodayIsoDate()`) para revisão e salvamento explícito.
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/expense-crud-ui` em `dev`.
+  - Revisar e fazer merge de `feature/v1-enhancements` em `dev`.
   - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
   - Iniciar Etapa 06 (`release/v1.0.0`) para QA completo dos critérios de aceite da V1 e preparação da release.

@@ -1,4 +1,17 @@
 export {
+  BACKUP_APP_VERSION,
+  BACKUP_SCHEMA_VERSION,
+  buildFullBackupJson,
+  buildMonthlyExpensesCsv,
+  exportFullBackupJson,
+  exportMonthlyExpensesCsv,
+  importFullBackupJson,
+  validateBackupPayload,
+  type BackupPayload,
+  type ExportFileResult,
+  type ImportBackupResult,
+} from "@/services/backup";
+export {
   listCatalogServices,
   listCategories,
   listServicePlans,

@@ -1,10 +1,11 @@
-import { TrendDown, TrendUp } from "iconsax-react-nativejs";
+import { InfoCircle, Minus, TrendDown, TrendUp } from "iconsax-react-nativejs";
 import { Text, View } from "react-native";
 
 import { Card } from "@/components/ui/Card";
 import type { MonthlySummary } from "@/domain/types";
 import { cn } from "@/lib/utils";
 import { COLORS } from "@/theme/tokens";
+import { formatMonthlyComparison } from "@/utils/comparison";
 import { formatCurrency } from "@/utils/currency";
 
 export interface MonthlySummaryCardProps {
@@ -12,9 +13,8 @@ export interface MonthlySummaryCardProps {
 }
 
 export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
-  const variation = summary.variationPercentage;
-  const isIncrease = variation !== null && variation > 0;
-  const isDecrease = variation !== null && variation < 0;
+  const comparison = formatMonthlyComparison(summary);
+  const formattedTotal = formatCurrency(summary.totalCents);
 
   return (
     <Card className="gap-y-3">
@@ -23,52 +23,61 @@ export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
           Total gasto no mês
         </Text>
         <Text
-          accessibilityLabel={`Total gasto no mês: ${formatCurrency(summary.totalCents)}`}
+          accessibilityLabel={`Total gasto no mês: ${formattedTotal}`}
           className="text-4xl font-bold tracking-tight text-foreground"
         >
-          {formatCurrency(summary.totalCents)}
+          {formattedTotal}
         </Text>
       </View>
 
-      {variation !== null ? (
-        <View className="flex-row items-center gap-x-2">
+      {comparison ? (
+        <View className="flex-row flex-wrap items-center gap-2">
           <View
+            accessibilityLabel={comparison.text}
             className={cn(
-              "flex-row items-center gap-x-1.5 rounded-full px-3 py-1",
-              isIncrease && "bg-error/15",
-              isDecrease && "bg-success/15",
-              !isIncrease && !isDecrease && "bg-foreground/10",
+              "flex-row items-center gap-x-1.5 rounded-full px-3 py-1.5",
+              comparison.trend === "up" && "bg-error/15",
+              comparison.trend === "down" && "bg-success/15",
+              (comparison.trend === "equal" ||
+                comparison.trend === "no-baseline") &&
+                "bg-foreground/10",
             )}
           >
-            {isIncrease ? (
+            {comparison.trend === "up" ? (
               <TrendUp size={16} color={COLORS.error} variant="Bold" />
-            ) : isDecrease ? (
+            ) : comparison.trend === "down" ? (
               <TrendDown size={16} color={COLORS.success} variant="Bold" />
-            ) : null}
+            ) : comparison.trend === "equal" ? (
+              <Minus size={16} color={COLORS.foreground} variant="Linear" />
+            ) : (
+              <InfoCircle
+                size={16}
+                color={COLORS.mutedForeground}
+                variant="Linear"
+              />
+            )}
+
             <Text
               className={cn(
                 "text-xs font-semibold",
-                isIncrease && "text-error",
-                isDecrease && "text-success",
-                !isIncrease && !isDecrease && "text-foreground/80",
+                comparison.trend === "up" && "text-error",
+                comparison.trend === "down" && "text-success",
+                (comparison.trend === "equal" ||
+                  comparison.trend === "no-baseline") &&
+                  "text-foreground/80",
               )}
             >
-              {isIncrease
-                ? `+${variation}% vs mês anterior`
-                : isDecrease
-                  ? `${variation}% vs mês anterior`
-                  : "0% vs mês anterior"}
+              {comparison.text}
             </Text>
           </View>
-          <Text className="text-xs text-foreground/60">
-            ({formatCurrency(summary.previousMonthTotalCents)})
-          </Text>
+
+          {summary.previousMonthTotalCents > 0 ? (
+            <Text className="text-xs text-foreground/60">
+              ({formatCurrency(summary.previousMonthTotalCents)})
+            </Text>
+          ) : null}
         </View>
-      ) : (
-        <Text className="text-xs text-foreground/60">
-          Sem base no mês anterior para comparação
-        </Text>
-      )}
+      ) : null}
     </Card>
   );
 }

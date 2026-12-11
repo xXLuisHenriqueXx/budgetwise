@@ -1,5 +1,5 @@
 import { useRouter, type Href } from "expo-router";
-import { Add, Receipt21, Repeat } from "iconsax-react-nativejs";
+import { Add, DocumentDownload, Receipt21, Repeat } from "iconsax-react-nativejs";
 import { useCallback, useMemo } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -63,9 +63,29 @@ export default function DashboardScreen() {
     router.push("/fixed-expenses" as Href);
   }, [router]);
 
+  const handleOpenBackup = useCallback(() => {
+    router.push(`/backup?yearMonth=${yearMonth}` as Href);
+  }, [router, yearMonth]);
+
   const handleOpenExpenseDetail = useCallback(
     (expense: ExpenseWithCategory) => {
       router.push(`/expenses/${expense.id}` as Href);
+    },
+    [router],
+  );
+
+  const handleDuplicateExpense = useCallback(
+    (expense: ExpenseWithCategory) => {
+      router.push({
+        pathname: "/expenses/add",
+        params: {
+          mode: "variable",
+          title: expense.title,
+          amountCents: String(expense.amountCents),
+          categoryId: expense.categoryId,
+          duplicated: "1",
+        },
+      } as unknown as Href);
     },
     [router],
   );
@@ -85,15 +105,32 @@ export default function DashboardScreen() {
             </Text>
           </View>
 
-          <Pressable
-            onPress={handleOpenFixedExpenses}
-            accessibilityRole="button"
-            accessibilityLabel="Gerenciar gastos fixos"
-            className="min-h-11 flex-row items-center gap-x-2 rounded-2xl border border-foreground/15 bg-card px-3.5 py-2 active:opacity-80"
-          >
-            <Repeat size={18} color={COLORS.primary} variant="Linear" />
-            <Text className="text-sm font-semibold text-foreground">Fixos</Text>
-          </Pressable>
+          <View className="flex-row items-center gap-x-2">
+            <Pressable
+              onPress={handleOpenBackup}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir backup e exportação"
+              className="h-11 w-11 items-center justify-center rounded-2xl border border-foreground/15 bg-card active:opacity-80"
+            >
+              <DocumentDownload
+                size={18}
+                color={COLORS.foreground}
+                variant="Linear"
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenFixedExpenses}
+              accessibilityRole="button"
+              accessibilityLabel="Gerenciar gastos fixos"
+              className="min-h-11 flex-row items-center gap-x-2 rounded-2xl border border-foreground/15 bg-card px-3.5 py-2 active:opacity-80"
+            >
+              <Repeat size={18} color={COLORS.primary} variant="Linear" />
+              <Text className="text-sm font-semibold text-foreground">
+                Fixos
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         <MonthSelector
@@ -144,6 +181,7 @@ export default function DashboardScreen() {
       </View>
     ),
     [
+      handleOpenBackup,
       handleOpenFixedExpenses,
       monthLabel,
       isCurrentMonth,
@@ -215,9 +253,13 @@ export default function DashboardScreen() {
 
   const renderExpenseItem = useCallback(
     ({ item }: { item: ExpenseWithCategory }) => (
-      <ExpenseListItem expense={item} onPress={handleOpenExpenseDetail} />
+      <ExpenseListItem
+        expense={item}
+        onPress={handleOpenExpenseDetail}
+        onDuplicate={handleDuplicateExpense}
+      />
     ),
-    [handleOpenExpenseDetail],
+    [handleOpenExpenseDetail, handleDuplicateExpense],
   );
 
   return (

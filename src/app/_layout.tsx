@@ -46,6 +46,12 @@ export default function RootLayout() {
               title: "Gastos fixos",
             }}
           />
+          <Stack.Screen
+            name="backup"
+            options={{
+              title: "Backup e exportação",
+            }}
+          />
         </Stack>
       </DatabaseProvider>
     </SafeAreaProvider>

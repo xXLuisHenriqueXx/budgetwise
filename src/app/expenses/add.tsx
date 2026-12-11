@@ -46,10 +46,23 @@ function resolveInitialDate(yearMonthParam?: string): IsoDateString {
 
 export default function AddExpenseScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ yearMonth?: string; mode?: string }>();
+  const params = useLocalSearchParams<{
+    yearMonth?: string;
+    mode?: string;
+    title?: string;
+    amountCents?: string;
+    categoryId?: string;
+    duplicated?: string;
+  }>();
+  const isDuplicated = params.duplicated === "1";
+  const parsedPrefillAmount = useMemo(() => {
+    if (!params.amountCents) return 0;
+    const n = Number.parseInt(params.amountCents, 10);
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+  }, [params.amountCents]);
   const initialDate = useMemo(
-    () => resolveInitialDate(params.yearMonth),
-    [params.yearMonth],
+    () => (isDuplicated ? getTodayIsoDate() : resolveInitialDate(params.yearMonth)),
+    [isDuplicated, params.yearMonth],
   );
   const referenceYearMonth: YearMonth | undefined =
     params.yearMonth && YEAR_MONTH_REGEX.test(params.yearMonth)
@@ -80,9 +93,12 @@ export default function AddExpenseScreen() {
   );
 
   // Variable form state
-  const [title, setTitle] = useState("");
-  const [variableAmountCents, setVariableAmountCents] = useState(0);
-  const [variableCategoryId, setVariableCategoryId] = useState<string>("");
+  const [title, setTitle] = useState(params.title ?? "");
+  const [variableAmountCents, setVariableAmountCents] =
+    useState(parsedPrefillAmount);
+  const [variableCategoryId, setVariableCategoryId] = useState<string>(
+    params.categoryId ?? "",
+  );
   const [expenseDate, setExpenseDate] = useState<IsoDateString>(initialDate);
 
   // Fixed form state
@@ -241,6 +257,15 @@ export default function AddExpenseScreen() {
               />
             </View>
           </View>
+
+          {isDuplicated ? (
+            <Card className="border-primary/40 bg-primary/10 py-3.5">
+              <Text className="text-sm leading-5 text-foreground">
+                Gasto duplicado com data de hoje. Revise o título, valor ou
+                categoria e toque em salvar para confirmar.
+              </Text>
+            </Card>
+          ) : null}
 
           {submitError ? (
             <Card className="border-error/40 bg-error/10 py-3.5">
