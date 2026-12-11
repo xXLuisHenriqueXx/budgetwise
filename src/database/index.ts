@@ -9,6 +9,10 @@ export {
   resetDatabaseInitialization,
 } from "@/database/initialize";
 export { MIGRATIONS, runMigrations } from "@/database/migrations";
+export {
+  backupRepository,
+  type BackupDataSnapshot,
+} from "@/database/repositories/backupRepository";
 export { catalogRepository } from "@/database/repositories/catalogRepository";
 export { categoryRepository } from "@/database/repositories/categoryRepository";
 export {
