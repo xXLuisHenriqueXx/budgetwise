@@ -50,14 +50,29 @@ describe("expenseRepository", () => {
       expect(sql).not.toContain("DROP TABLE");
       expect(sql).toContain("e.category_id = ?");
       expect(sql).toContain("e.type = ?");
-      expect(sql).toContain("LOWER(e.title) LIKE LOWER(?) ESCAPE '\\'");
+      expect(sql).toContain(
+        "(LOWER(e.title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(COALESCE(e.notes, '')) LIKE LOWER(?) ESCAPE '\\')",
+      );
       expect(params).toEqual([
         "2026-08-01",
         "2026-09-01",
         "cat_supermercado",
         "VARIABLE",
         "%'; DROP TABLE expenses; -- 100\\%\\_test%",
+        "%'; DROP TABLE expenses; -- 100\\%\\_test%",
       ]);
+    });
+
+    it("sorts by amount_cents DESC when sortBy is AMOUNT_DESC", () => {
+      const { sql } = buildMonthlyExpensesFilterQuery({
+        startDate: "2026-08-01",
+        endDateExclusive: "2026-09-01",
+        sortBy: "AMOUNT_DESC",
+      });
+
+      expect(sql).toContain(
+        "ORDER BY e.amount_cents DESC, e.expense_date DESC, e.created_at DESC",
+      );
     });
 
     it("ignores blank whitespace search strings", () => {

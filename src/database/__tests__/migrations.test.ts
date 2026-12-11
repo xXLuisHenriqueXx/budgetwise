@@ -4,6 +4,7 @@ import {
   type Migration,
 } from "@/database/migrations";
 import { migration001InitialSchema } from "@/database/migrations/001_initial_schema";
+import { migration002NotesAndSettings } from "@/database/migrations/002_notes_and_settings";
 import type { DatabaseConnection, DatabaseExecutor } from "@/database/types";
 
 function createMockConnection(currentVersion: number) {
@@ -83,12 +84,27 @@ describe("database migrations", () => {
   });
 
   it("skips all migrations when database is already at latest version", async () => {
-    const { db, getTransactionCount } = createMockConnection(1);
+    const { db, getTransactionCount } = createMockConnection(2);
 
     const finalVersion = await runMigrations(db, MIGRATIONS);
 
-    expect(finalVersion).toBe(1);
+    expect(finalVersion).toBe(2);
     expect(getTransactionCount()).toBe(0);
+  });
+
+  it("002_notes_and_settings adds notes column and app_settings table", async () => {
+    const { db, executedSql } = createMockConnection(1);
+
+    const finalVersion = await runMigrations(db, [
+      migration001InitialSchema,
+      migration002NotesAndSettings,
+    ]);
+    const fullSql = executedSql.join("\n");
+
+    expect(finalVersion).toBe(2);
+    expect(fullSql).toContain("ALTER TABLE expenses ADD COLUMN notes TEXT;");
+    expect(fullSql).toContain("CREATE TABLE IF NOT EXISTS app_settings");
+    expect(fullSql).toContain("PRAGMA user_version = 2;");
   });
 
   it("001_initial_schema creates all 6 spec tables, constraints, and required indexes", async () => {

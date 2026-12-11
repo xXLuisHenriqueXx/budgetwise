@@ -141,6 +141,7 @@ describe("database row mappers", () => {
       expense_date: "2026-08-01",
       billing_month: "2026-08",
       fixed_expense_id: "fe_1",
+      notes: "Plano compartilhado",
       created_at: "2026-08-01T10:00:00.000Z",
       updated_at: "2026-08-01T10:00:00.000Z",
     };
@@ -154,6 +155,7 @@ describe("database row mappers", () => {
       expenseDate: "2026-08-01",
       billingMonth: "2026-08",
       fixedExpenseId: "fe_1",
+      notes: "Plano compartilhado",
       createdAt: "2026-08-01T10:00:00.000Z",
       updatedAt: "2026-08-01T10:00:00.000Z",
     });
@@ -173,6 +175,7 @@ describe("database row mappers", () => {
       expenseDate: "2026-08-01",
       billingMonth: "2026-08",
       fixedExpenseId: "fe_1",
+      notes: "Plano compartilhado",
       createdAt: "2026-08-01T10:00:00.000Z",
       updatedAt: "2026-08-01T10:00:00.000Z",
       categoryName: "Streaming",

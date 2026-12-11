@@ -1,4 +1,6 @@
 import {
+  calculateBudgetProgress,
+  calculateDailyAverageCents,
   calculatePercentage,
   calculateVariationPercentage,
 } from "@/utils/calculations";
@@ -37,6 +39,60 @@ describe("calculations utils", () => {
       expect(calculateVariationPercentage(10000, 10000)).toBe(0);
       expect(calculateVariationPercentage(0, 10000)).toBe(-100);
       expect(calculateVariationPercentage(11000, 30000)).toBe(-63);
+    });
+  });
+
+  describe("calculateDailyAverageCents", () => {
+    it("divides by current day of month for the active month", () => {
+      expect(calculateDailyAverageCents(10000, "2026-08", "2026-08-10")).toBe(
+        1000,
+      );
+      expect(calculateDailyAverageCents(3500, "2026-08", "2026-08-01")).toBe(
+        3500,
+      );
+    });
+
+    it("divides by total days in month for past months including leap February", () => {
+      expect(calculateDailyAverageCents(31000, "2026-07", "2026-08-10")).toBe(
+        1000,
+      );
+      expect(calculateDailyAverageCents(29000, "2024-02", "2026-08-10")).toBe(
+        1000,
+      );
+      expect(calculateDailyAverageCents(28000, "2026-02", "2026-08-10")).toBe(
+        1000,
+      );
+    });
+
+    it("returns null for future months", () => {
+      expect(
+        calculateDailyAverageCents(5000, "2026-09", "2026-08-10"),
+      ).toBeNull();
+    });
+  });
+
+  describe("calculateBudgetProgress", () => {
+    it("computes remaining, exact, and exceeded budget progress in integer cents", () => {
+      expect(calculateBudgetProgress(72000, 100000)).toEqual({
+        percentage: 72,
+        remainingCents: 28000,
+        exceededCents: 0,
+        isExceeded: false,
+      });
+
+      expect(calculateBudgetProgress(100000, 100000)).toEqual({
+        percentage: 100,
+        remainingCents: 0,
+        exceededCents: 0,
+        isExceeded: false,
+      });
+
+      expect(calculateBudgetProgress(112000, 100000)).toEqual({
+        percentage: 112,
+        remainingCents: 0,
+        exceededCents: 12000,
+        isExceeded: true,
+      });
     });
   });
 });
