@@ -1,56 +1,28 @@
-# Welcome to your Expo app 👋
+# BudgetWise
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo mobile offline-first de organização financeira pessoal construído com Expo, React Native, TypeScript, Expo Router e `expo-sqlite`.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- **Expo SDK 58** + **React Native 0.88** + **TypeScript (strict)**
+- **Expo Router** (`src/app/`)
+- **SQLite local** via `expo-sqlite` + UUIDs locais via `expo-crypto`
+- **Estilização** com Tailwind CSS v4 + Uniwind
+- **Qualidade:** ESLint (`eslint-config-expo/flat`) e Jest (`jest-expo`)
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Scripts
 
 ```bash
-npm run reset-project
+pnpm install           # Instala as dependências
+pnpm start             # Inicia o Metro Bundler (expo start -c)
+pnpm run typecheck     # Valida tipos (tsc --noEmit)
+pnpm run lint          # Executa o ESLint (expo lint)
+pnpm test              # Executa a suíte de testes unitários (Jest)
+pnpm run prebuild      # Gera os projetos nativos (expo prebuild --clean)
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Documentação
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Especificação da V1](docs/PROJECT_SPEC.md)
+- [Progresso e decisões técnicas](docs/PROGRESS.md)
+- [Regras de arquitetura e fluxo](AGENTS.md)
