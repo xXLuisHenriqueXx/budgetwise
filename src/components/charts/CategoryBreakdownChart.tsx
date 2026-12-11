@@ -4,7 +4,7 @@ import Svg, { Circle, G } from "react-native-svg";
 import { Card } from "@/components/ui/Card";
 import type { CategorySummaryItem } from "@/domain/types";
 import { usePreferences } from "@/providers/PreferencesProvider";
-import { getCategoryColor } from "@/theme/tokens";
+import { getCategoryColor, TABULAR_NUMS_STYLE } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 
 export interface CategoryBreakdownChartProps {
@@ -63,10 +63,10 @@ export function CategoryBreakdownChart({
           className="text-base font-semibold"
           style={{ color: theme.foreground }}
         >
-          Gastos por categoria
+          Por categoria
         </Text>
-        <Text className="text-sm" style={{ color: theme.mutedForeground }}>
-          Nenhum gasto registrado neste mês para exibir no gráfico.
+        <Text className="text-sm leading-5" style={{ color: theme.mutedForeground }}>
+          Ainda não há gastos neste mês para montar o gráfico.
         </Text>
       </Card>
     );
@@ -81,11 +81,11 @@ export function CategoryBreakdownChart({
           className="text-base font-semibold"
           style={{ color: theme.foreground }}
         >
-          Gastos por categoria
+          Por categoria
         </Text>
         <Text
           className="text-xs font-medium"
-          style={{ color: theme.mutedForeground }}
+          style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
         >
           {items.length} {items.length === 1 ? "categoria" : "categorias"}
         </Text>
@@ -130,8 +130,9 @@ export function CategoryBreakdownChart({
             </Text>
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
               className="text-sm font-bold"
-              style={{ color: theme.foreground }}
+              style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
             >
               {maskCurrency(formatCurrency(totalCents))}
             </Text>
@@ -162,13 +163,13 @@ export function CategoryBreakdownChart({
             <View className="flex-row items-center gap-x-2">
               <Text
                 className="text-sm font-semibold"
-                style={{ color: theme.foreground }}
+                style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
               >
                 {maskCurrency(formatCurrency(item.totalCents))}
               </Text>
               <Text
                 className="w-10 text-right text-xs font-medium"
-                style={{ color: theme.mutedForeground }}
+                style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
               >
                 {item.percentage}%
               </Text>

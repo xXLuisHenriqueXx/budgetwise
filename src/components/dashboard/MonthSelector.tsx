@@ -2,6 +2,8 @@ import { ArrowLeft2, ArrowRight2 } from "iconsax-react-nativejs";
 import { Pressable, Text, View } from "react-native";
 
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { LIGHT_CARD_SHADOW, RADII } from "@/theme/tokens";
+import { triggerSelectionHaptic } from "@/utils/haptics";
 
 export interface MonthSelectorProps {
   monthLabel: string;
@@ -18,22 +20,37 @@ export function MonthSelector({
   onNext,
   onGoToCurrent,
 }: MonthSelectorProps) {
-  const { theme } = usePreferences();
+  const { theme, isDark } = usePreferences();
 
   return (
     <View className="gap-y-2">
       <View
-        className="flex-row items-center justify-between rounded-2xl border px-2 py-1.5"
-        style={{
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-        }}
+        className="flex-row items-center justify-between border px-1.5 py-1.5"
+        style={[
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            borderRadius: RADII.control,
+          },
+          !isDark && LIGHT_CARD_SHADOW,
+        ]}
       >
         <Pressable
-          onPress={onPrevious}
+          onPress={() => {
+            void triggerSelectionHaptic();
+            onPrevious();
+          }}
           accessibilityRole="button"
           accessibilityLabel="Mês anterior"
-          className="h-11 w-11 items-center justify-center rounded-xl active:opacity-75"
+          className="h-12 w-12 items-center justify-center rounded-xl"
+          style={({ pressed }) =>
+            pressed
+              ? {
+                  backgroundColor: theme.surfaceElevated,
+                  transform: [{ scale: 0.95 }],
+                }
+              : undefined
+          }
         >
           <ArrowLeft2 size={20} color={theme.foreground} variant="Linear" />
         </Pressable>
@@ -49,10 +66,21 @@ export function MonthSelector({
         </View>
 
         <Pressable
-          onPress={onNext}
+          onPress={() => {
+            void triggerSelectionHaptic();
+            onNext();
+          }}
           accessibilityRole="button"
           accessibilityLabel="Próximo mês"
-          className="h-11 w-11 items-center justify-center rounded-xl active:opacity-75"
+          className="h-12 w-12 items-center justify-center rounded-xl"
+          style={({ pressed }) =>
+            pressed
+              ? {
+                  backgroundColor: theme.surfaceElevated,
+                  transform: [{ scale: 0.95 }],
+                }
+              : undefined
+          }
         >
           <ArrowRight2 size={20} color={theme.foreground} variant="Linear" />
         </Pressable>
@@ -61,7 +89,10 @@ export function MonthSelector({
       {!isCurrentMonth ? (
         <View className="items-center">
           <Pressable
-            onPress={onGoToCurrent}
+            onPress={() => {
+              void triggerSelectionHaptic();
+              onGoToCurrent();
+            }}
             accessibilityRole="button"
             accessibilityLabel="Voltar para o mês atual"
             className="min-h-11 items-center justify-center rounded-full px-4 py-1.5 active:opacity-75"

@@ -6,7 +6,11 @@ import { Card } from "@/components/ui/Card";
 import { EXPENSE_TYPE } from "@/domain/constants/expense";
 import type { TypeSummaryItem } from "@/domain/types";
 import { usePreferences } from "@/providers/PreferencesProvider";
-import { getExpenseTypeColor } from "@/theme/tokens";
+import {
+  getExpenseTypeColor,
+  RADII,
+  TABULAR_NUMS_STYLE,
+} from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 
 export interface ExpenseTypeChartProps {
@@ -14,7 +18,7 @@ export interface ExpenseTypeChartProps {
   totalCents: number;
 }
 
-const BAR_HEIGHT = 12;
+const BAR_HEIGHT = 10;
 
 export function ExpenseTypeChart({ items, totalCents }: ExpenseTypeChartProps) {
   const { theme, maskCurrency } = usePreferences();
@@ -46,17 +50,17 @@ export function ExpenseTypeChart({ items, totalCents }: ExpenseTypeChartProps) {
         className="text-base font-semibold"
         style={{ color: theme.foreground }}
       >
-        Fixos vs Variáveis
+        Fixos e dia a dia
       </Text>
 
       <View
         className="overflow-hidden rounded-full"
-        accessibilityLabel={`Fixos ${fixedItem.percentage} por cento e Variáveis ${variableItem.percentage} por cento`}
+        accessibilityLabel={`Fixos ${fixedItem.percentage} por cento e Dia a dia ${variableItem.percentage} por cento`}
       >
         <Svg
           width="100%"
           height={BAR_HEIGHT}
-          viewBox="0 0 100 12"
+          viewBox={`0 0 100 ${BAR_HEIGHT}`}
           preserveAspectRatio="none"
         >
           <Rect
@@ -64,7 +68,7 @@ export function ExpenseTypeChart({ items, totalCents }: ExpenseTypeChartProps) {
             y={0}
             width={100}
             height={BAR_HEIGHT}
-            rx={6}
+            rx={5}
             fill={theme.surfaceElevated}
           />
           {fixedWidthPercent > 0 ? (
@@ -90,15 +94,15 @@ export function ExpenseTypeChart({ items, totalCents }: ExpenseTypeChartProps) {
 
       <View className="flex-row gap-x-3">
         <View
-          className="flex-1 gap-y-1.5 rounded-2xl border p-3.5"
+          className="flex-1 gap-y-1.5 p-3.5"
           style={{
             backgroundColor: theme.background,
-            borderColor: theme.border,
+            borderRadius: RADII.inner,
           }}
         >
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-x-1.5">
-              <LockCircle size={16} color={fixedColor} variant="Bulk" />
+              <LockCircle size={15} color={fixedColor} variant="Bulk" />
               <Text
                 className="text-xs font-medium"
                 style={{ color: theme.mutedForeground }}
@@ -108,46 +112,50 @@ export function ExpenseTypeChart({ items, totalCents }: ExpenseTypeChartProps) {
             </View>
             <Text
               className="text-xs font-semibold"
-              style={{ color: theme.mutedForeground }}
+              style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
             >
               {fixedItem.percentage}%
             </Text>
           </View>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
             className="text-base font-bold"
-            style={{ color: theme.foreground }}
+            style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
           >
             {maskCurrency(formatCurrency(fixedItem.totalCents))}
           </Text>
         </View>
 
         <View
-          className="flex-1 gap-y-1.5 rounded-2xl border p-3.5"
+          className="flex-1 gap-y-1.5 p-3.5"
           style={{
             backgroundColor: theme.background,
-            borderColor: theme.border,
+            borderRadius: RADII.inner,
           }}
         >
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-x-1.5">
-              <Clock size={16} color={variableColor} variant="Bulk" />
+              <Clock size={15} color={variableColor} variant="Bulk" />
               <Text
                 className="text-xs font-medium"
                 style={{ color: theme.mutedForeground }}
               >
-                Variáveis
+                Dia a dia
               </Text>
             </View>
             <Text
               className="text-xs font-semibold"
-              style={{ color: theme.mutedForeground }}
+              style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
             >
               {variableItem.percentage}%
             </Text>
           </View>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
             className="text-base font-bold"
-            style={{ color: theme.foreground }}
+            style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
           >
             {maskCurrency(formatCurrency(variableItem.totalCents))}
           </Text>
