@@ -14,6 +14,7 @@
 - [x] 03 — Services/Use Cases, validações, transações e geração de gastos fixos
 - [x] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
 - [x] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
+- [ ] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas
