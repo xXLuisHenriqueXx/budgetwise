@@ -53,7 +53,6 @@ export function useExpenseFilters(): UseExpenseFiltersResult {
 
   useEffect(() => {
     if (search.trim().length === 0) {
-      setDebouncedSearch("");
       return;
     }
 
@@ -68,6 +67,9 @@ export function useExpenseFilters(): UseExpenseFiltersResult {
 
   const setSearch = useCallback((value: string) => {
     setSearchState(value);
+    if (value.trim().length === 0) {
+      setDebouncedSearch("");
+    }
   }, []);
 
   const resetFilters = useCallback(() => {

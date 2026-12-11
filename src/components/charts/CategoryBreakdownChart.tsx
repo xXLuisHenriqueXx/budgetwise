@@ -16,6 +16,39 @@ const STROKE_WIDTH = 18;
 const RADIUS = (CHART_SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
+interface DonutSegment {
+  item: CategorySummaryItem;
+  color: string;
+  strokeDasharray: string;
+  strokeDashoffset: number;
+}
+
+function buildDonutSegments(
+  items: CategorySummaryItem[],
+  totalCents: number,
+): DonutSegment[] {
+  return items.reduce<{ segments: DonutSegment[]; offsetFraction: number }>(
+    (acc, item, index) => {
+      const fraction = item.totalCents / totalCents;
+      const strokeLength = fraction * CIRCUMFERENCE;
+      const strokeDashoffset = -acc.offsetFraction * CIRCUMFERENCE;
+
+      acc.segments.push({
+        item,
+        color: getCategoryColor(item.categoryId, index),
+        strokeDasharray: `${strokeLength} ${CIRCUMFERENCE}`,
+        strokeDashoffset,
+      });
+
+      return {
+        segments: acc.segments,
+        offsetFraction: acc.offsetFraction + fraction,
+      };
+    },
+    { segments: [], offsetFraction: 0 },
+  ).segments;
+}
+
 export function CategoryBreakdownChart({
   items,
   totalCents,
@@ -33,20 +66,7 @@ export function CategoryBreakdownChart({
     );
   }
 
-  let accumulatedFraction = 0;
-  const segments = items.map((item, index) => {
-    const fraction = item.totalCents / totalCents;
-    const strokeLength = fraction * CIRCUMFERENCE;
-    const strokeDashoffset = -accumulatedFraction * CIRCUMFERENCE;
-    accumulatedFraction += fraction;
-
-    return {
-      item,
-      color: getCategoryColor(item.categoryId, index),
-      strokeDasharray: `${strokeLength} ${CIRCUMFERENCE}`,
-      strokeDashoffset,
-    };
-  });
+  const segments = buildDonutSegments(items, totalCents);
 
   return (
     <Card className="gap-y-4">

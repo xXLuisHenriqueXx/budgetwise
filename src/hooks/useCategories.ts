@@ -33,8 +33,36 @@ export function useCategories(): UseCategoriesResult {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let isMounted = true;
+
+    async function load() {
+      try {
+        const data = await listCategories();
+        if (isMounted) {
+          setCategories(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (isMounted) {
+          const normalized =
+            err instanceof Error
+              ? err
+              : new Error("Não foi possível carregar as categorias.");
+          setError(normalized);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return {
     categories,
