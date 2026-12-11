@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { Repeat } from "iconsax-react-nativejs";
+import { Copy, Repeat } from "iconsax-react-nativejs";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -34,6 +34,7 @@ interface ExpenseDetailFormProps {
   variableCategories: Category[];
   onSave: (input: UpdateExpenseInput) => Promise<ExpenseWithCategory>;
   onDelete: () => Promise<void>;
+  onDuplicate: () => void;
   onManageFixed: () => void;
   onSuccessBack: () => void;
 }
@@ -43,6 +44,7 @@ function ExpenseDetailForm({
   variableCategories,
   onSave,
   onDelete,
+  onDuplicate,
   onManageFixed,
   onSuccessBack,
 }: ExpenseDetailFormProps) {
@@ -249,6 +251,18 @@ function ExpenseDetailForm({
               onPress={() => void handleSave()}
             />
 
+            {!isFixed ? (
+              <Button
+                label="Duplicar gasto"
+                variant="outline"
+                disabled={isSaving || isDeleting}
+                accessibilityLabel="Duplicar gasto"
+                onPress={onDuplicate}
+              >
+                <Copy size={18} color={COLORS.primary} variant="Linear" />
+              </Button>
+            ) : null}
+
             <Button
               label="Excluir gasto"
               variant="destructive"
@@ -328,6 +342,18 @@ export default function ExpenseDetailScreen() {
         variableCategories={variableCategories}
         onSave={save}
         onDelete={remove}
+        onDuplicate={() =>
+          router.push({
+            pathname: "/expenses/add",
+            params: {
+              mode: "variable",
+              title: expense.title,
+              amountCents: String(expense.amountCents),
+              categoryId: expense.categoryId,
+              duplicated: "1",
+            },
+          } as unknown as Href)
+        }
         onManageFixed={() => router.push("/fixed-expenses" as Href)}
         onSuccessBack={() => router.back()}
       />
