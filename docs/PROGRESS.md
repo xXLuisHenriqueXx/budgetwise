@@ -4,7 +4,7 @@
 
 - **Versão alvo:** v1.0.0
 - **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/business-services` (baseada em `dev`)
+- **Branch atual:** `feature/dashboard-filters` (baseada em `dev`)
 
 ## Checklist de Fases
 
@@ -12,7 +12,7 @@
 - [x] 01 — Estrutura `src/`, domínio, utilitários e testes unitários
 - [x] 02 — Camada SQLite, migrations, índices, seed e repositories
 - [x] 03 — Services/Use Cases, validações, transações e geração de gastos fixos
-- [ ] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
+- [x] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
 - [ ] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
@@ -38,8 +38,12 @@
   - `src/services/errors.ts` e `src/services/validation.ts`: classes `AppError`, `ValidationError` (com mapa `fieldErrors` para UI) e `NotFoundError`, além de validação prévia de título, centavos inteiros positivos, datas ISO válidas e meses `YYYY-MM`.
   - `src/services/fixed-expenses/index.ts`: `syncFixedExpensesForMonth` 100% idempotente, `createFixedExpense` em transação única (criando regra + materializando mês de início e mês corrente quando aplicável), `updateFixedExpense` preservando histórico de meses passados (com opção `applyToCurrentMonth`), `toggleFixedExpenseStatus` (pausa com `endDate` preservando histórico e reativação limpando `endDate`) e `listFixedExpenses`.
   - `src/services/expenses/index.ts` e `src/services/catalog/index.ts`: `createVariableExpense`, `updateExpense`, `deleteExpense` (registrando skip em `fixed_expense_skips` dentro de transação para ocorrências fixas), `getExpenseById`, `getMonthlyExpenses`, `getMonthlySummary` e listagens de catálogo/categorias — sem acoplamento a React/UI.
-  - Testes unitários de integração com SQLite real em memória (`node:sqlite` via `src/database/testing/createTestDatabase.ts`), totalizando 12 suítes e 77 testes verdes.
+  - Testes unitários de integração com SQLite real em memória (`node:sqlite` via `src/database/testing/createTestDatabase.ts`).
+- **Etapa 04 — Biblioteca de Gráficos, UI Base, Hooks e Dashboard:**
+  - **Biblioteca de gráficos escolhida:** `react-native-svg` (`15.16.0`, já instalada e oficialmente alinhada ao Expo SDK 58 / React 19.3 / RN 0.88 New Architecture) com componentes próprios bem tipados (`CategoryBreakdownChart` em donut SVG + legenda textual e `ExpenseTypeChart` em barra empilhada SVG + cards com ícone/valor/%), evitando dependências pesadas ou incompatíveis com Expo Go / React Compiler.
+  - **Design tokens e UI base:** `src/theme/tokens.ts` e `src/components/ui/` (`Button`, `Card`, `Input`, `Chip`, `EmptyState`, `ErrorState`, `LoadingState`, `ConfirmDialog`) com `accessibilityRole`, `accessibilityLabel` e alvos de toque `>= 44x44`.
+  - **Hooks e Dashboard:** `useMonth`, `useExpenseFilters` (debounce de 250ms), `useCategories` e `useExpenses` (recarregamento via `useFocusEffect`, chamadas sequenciais para evitar contenção de transação SQLite e proteção contra race conditions). Tela `/` em `FlatList` única com `ListHeaderComponent` memoizado, estados vazios distintos (mês vazio vs filtro sem resultado), botão de destaque para `/expenses/add` e atalho para `/fixed-expenses`. Removidos protótipos obsoletos (`GeneralInfo.tsx`, `AppTabs.tsx`, `getGreetings.ts`).
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/business-services` em `dev`.
+  - Revisar e fazer merge de `feature/dashboard-filters` em `dev`.
   - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
-  - Iniciar Etapa 04 (`feature/dashboard-filters`) e definir a biblioteca de gráficos.
+  - Iniciar Etapa 05 (`feature/expense-crud-ui`) implementando `/expenses/add`, `/expenses/[id]` e `/fixed-expenses`.

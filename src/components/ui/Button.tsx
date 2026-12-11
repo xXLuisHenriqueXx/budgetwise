@@ -1,22 +1,31 @@
 import * as React from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  type PressableProps,
+} from "react-native";
 
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-import { ActivityIndicator, Pressable, PressableProps } from "react-native";
+import { COLORS } from "@/theme/tokens";
 
 const ButtonVariants = cva(
-  "flex-row items-center justify-center gap-x-2 rounded-full",
+  "flex-row items-center justify-center gap-x-2 rounded-2xl",
   {
     variants: {
       variant: {
         default: "bg-primary",
-        outline: "bg-background border border-border",
+        outline: "bg-card border border-foreground/15",
         secondary: "bg-foreground",
+        ghost: "bg-transparent",
+        destructive: "bg-error",
       },
       size: {
-        default: "h-12 px-4",
-        icon: "size-12",
+        default: "min-h-12 px-5 py-3",
+        sm: "min-h-11 px-4 py-2",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {
@@ -26,9 +35,32 @@ const ButtonVariants = cva(
   },
 );
 
+const ButtonTextVariants = cva("text-base font-semibold", {
+  variants: {
+    variant: {
+      default: "text-foreground",
+      outline: "text-foreground",
+      secondary: "text-background",
+      ghost: "text-foreground",
+      destructive: "text-background",
+    },
+    size: {
+      default: "text-base",
+      sm: "text-sm",
+      icon: "text-base",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+    size: "default",
+  },
+});
+
 export interface ButtonProps
   extends PressableProps, VariantProps<typeof ButtonVariants> {
+  label?: string;
   loading?: boolean;
+  children?: React.ReactNode;
 }
 
 const Button = React.forwardRef<
@@ -40,22 +72,39 @@ const Button = React.forwardRef<
       className,
       variant,
       size,
+      label,
       loading = false,
       disabled,
       children,
       android_ripple,
+      accessibilityRole,
+      accessibilityLabel,
+      accessibilityState,
       ...props
     },
     ref,
   ) => {
-    const isDisabled = disabled || loading;
+    const isDisabled = Boolean(disabled || loading);
+    const spinnerColor =
+      variant === "secondary" || variant === "destructive"
+        ? COLORS.background
+        : COLORS.foreground;
 
     return (
       <Pressable
         ref={ref}
+        disabled={isDisabled}
+        accessibilityRole={accessibilityRole ?? "button"}
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityState={{
+          ...accessibilityState,
+          disabled: isDisabled,
+          busy: loading,
+        }}
         className={cn(
-          ButtonVariants({ variant, size, className }),
+          ButtonVariants({ variant, size }),
           isDisabled && "opacity-50",
+          className,
         )}
         android_ripple={
           android_ripple ?? {
@@ -66,14 +115,14 @@ const Button = React.forwardRef<
         {...props}
       >
         {loading ? (
-          <ActivityIndicator
-            className={cn({
-              "text-background":
-                variant === "default" || variant === "secondary",
-              "text-primary": variant === "outline",
-            })}
-            size="small"
-          />
+          <ActivityIndicator color={spinnerColor} size="small" />
+        ) : label ? (
+          <>
+            {children}
+            <Text className={ButtonTextVariants({ variant, size })}>
+              {label}
+            </Text>
+          </>
         ) : (
           children
         )}
