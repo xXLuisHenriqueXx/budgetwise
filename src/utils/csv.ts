@@ -5,7 +5,7 @@ import { formatDisplayDate } from "@/utils/dates";
 
 export const UTF8_BOM = "\uFEFF";
 export const CSV_SEPARATOR = ";";
-export const CSV_HEADER = "Data;Titulo;Categoria;Tipo;Valor (R$)";
+export const CSV_HEADER = "Data;Titulo;Categoria;Tipo;Valor (R$);Observacoes";
 
 /**
  * Escapa uma célula CSV para separador ';' (Excel pt-BR),
@@ -35,6 +35,7 @@ export function formatMonthlyExpensesToCsv(
       escapeCsvCell(expense.categoryName),
       escapeCsvCell(typeLabel),
       escapeCsvCell(formatCurrency(expense.amountCents)),
+      escapeCsvCell(expense.notes ?? ""),
     ].join(CSV_SEPARATOR);
   });
 

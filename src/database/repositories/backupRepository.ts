@@ -10,6 +10,7 @@ import {
   type PlanRow,
   type ServiceRow,
 } from "@/database/repositories/mappers";
+import { settingsRepository } from "@/database/repositories/settingsRepository";
 import type { DatabaseExecutor } from "@/database/types";
 import type {
   Category,
@@ -19,7 +20,7 @@ import type {
   Plan,
   Service,
 } from "@/domain/entities";
-import type { YearMonth } from "@/domain/types";
+import type { AppSetting, YearMonth } from "@/domain/types";
 
 interface FixedExpenseSkipRow {
   id: string;
@@ -35,6 +36,7 @@ export interface BackupDataSnapshot {
   fixedExpenses: FixedExpense[];
   expenses: Expense[];
   fixedExpenseSkips: FixedExpenseSkip[];
+  appSettings?: AppSetting[];
 }
 
 function mapFixedExpenseSkipRow(row: FixedExpenseSkipRow): FixedExpenseSkip {
@@ -55,6 +57,7 @@ export const backupRepository = {
       fixedExpenseRows,
       expenseRows,
       skipRows,
+      appSettings,
     ] = await Promise.all([
       db.getAllAsync<CategoryRow>(
         `SELECT id, name, type, created_at FROM categories ORDER BY id ASC;`,
@@ -72,13 +75,14 @@ export const backupRepository = {
       ),
       db.getAllAsync<ExpenseRow>(
         `SELECT id, type, title, amount_cents, category_id, expense_date,
-                billing_month, fixed_expense_id, created_at, updated_at
+                billing_month, fixed_expense_id, notes, created_at, updated_at
          FROM expenses ORDER BY id ASC;`,
       ),
       db.getAllAsync<FixedExpenseSkipRow>(
         `SELECT id, fixed_expense_id, billing_month, created_at
          FROM fixed_expense_skips ORDER BY id ASC;`,
       ),
+      settingsRepository.findAll(db),
     ]);
 
     return {
@@ -88,12 +92,13 @@ export const backupRepository = {
       fixedExpenses: fixedExpenseRows.map(mapFixedExpenseRow),
       expenses: expenseRows.map(mapExpenseRow),
       fixedExpenseSkips: skipRows.map(mapFixedExpenseSkipRow),
+      appSettings,
     };
   },
 
   /**
    * Substitui todos os registros respeitando a ordem segura de chaves estrangeiras.
-   * Deve ser chamado sempre dentro de uma transação atômica (runInTransaction).
+   * Quando data.appSettings é undefined (backup v1), preserva app_settings locais.
    */
   async restoreAllTables(
     tx: DatabaseExecutor,
@@ -170,8 +175,8 @@ export const backupRepository = {
       await tx.runAsync(
         `INSERT INTO expenses (
            id, type, title, amount_cents, category_id, expense_date,
-           billing_month, fixed_expense_id, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+           billing_month, fixed_expense_id, notes, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           expense.id,
           expense.type,
@@ -181,6 +186,7 @@ export const backupRepository = {
           expense.expenseDate,
           expense.billingMonth,
           expense.fixedExpenseId,
+          expense.notes ?? null,
           expense.createdAt,
           expense.updatedAt,
         ],
@@ -193,6 +199,17 @@ export const backupRepository = {
          VALUES (?, ?, ?, ?);`,
         [skip.id, skip.fixedExpenseId, skip.billingMonth, skip.createdAt],
       );
+    }
+
+    if (data.appSettings !== undefined) {
+      await tx.execAsync(`DELETE FROM app_settings;`);
+      for (const setting of data.appSettings) {
+        await tx.runAsync(
+          `INSERT INTO app_settings (key, value, updated_at)
+           VALUES (?, ?, ?);`,
+          [setting.key, setting.value, setting.updatedAt],
+        );
+      }
     }
   },
 };

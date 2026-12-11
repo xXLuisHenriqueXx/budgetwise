@@ -42,6 +42,7 @@ describe("csv utils", () => {
           expenseDate: "2026-08-10",
           billingMonth: "2026-08",
           fixedExpenseId: "fe_1",
+          notes: null,
           createdAt: "2026-08-10T10:00:00.000Z",
           updatedAt: "2026-08-10T10:00:00.000Z",
         },
@@ -56,6 +57,7 @@ describe("csv utils", () => {
           expenseDate: "2026-08-15",
           billingMonth: null,
           fixedExpenseId: null,
+          notes: 'Mesa; "VIP"',
           createdAt: "2026-08-15T12:00:00.000Z",
           updatedAt: "2026-08-15T12:00:00.000Z",
         },
@@ -66,9 +68,9 @@ describe("csv utils", () => {
 
       expect(csv.startsWith("\uFEFF")).toBe(true);
       expect(lines).toEqual([
-        "Data;Titulo;Categoria;Tipo;Valor (R$)",
-        '10/08/2026;"Netflix; ""Padrão""";Streaming;Fixo;R$ 44,90',
-        "15/08/2026;Almoço com café;Alimentação;Variável;R$ 1.250,90",
+        "Data;Titulo;Categoria;Tipo;Valor (R$);Observacoes",
+        '10/08/2026;"Netflix; ""Padrão""";Streaming;Fixo;R$ 44,90;',
+        '15/08/2026;Almoço com café;Alimentação;Variável;R$ 1.250,90;"Mesa; ""VIP"""',
       ]);
     });
   });

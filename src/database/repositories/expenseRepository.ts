@@ -13,7 +13,12 @@ import type {
   ExpenseWithCategory,
   FixedExpenseSkip,
 } from "@/domain/entities";
-import type { IsoDateString, YearMonth } from "@/domain/types";
+import type {
+  ExpenseSortBy,
+  FrequentVariableExpense,
+  IsoDateString,
+  YearMonth,
+} from "@/domain/types";
 
 export interface ExpenseMonthFilterQuery {
   startDate: IsoDateString;
@@ -21,6 +26,7 @@ export interface ExpenseMonthFilterQuery {
   categoryId?: string | null;
   type?: ExpenseType | null;
   search?: string;
+  sortBy?: ExpenseSortBy;
 }
 
 export interface UpdateExpenseRecord {
@@ -28,6 +34,7 @@ export interface UpdateExpenseRecord {
   amountCents?: number;
   categoryId?: string;
   expenseDate?: IsoDateString;
+  notes?: string | null;
   updatedAt: string;
 }
 
@@ -40,6 +47,15 @@ export interface CategoryTotal {
 export interface TypeTotal {
   type: ExpenseType;
   totalCents: number;
+}
+
+interface FrequentExpenseRow {
+  title: string;
+  category_id: string;
+  category_name: string;
+  usage_count: number;
+  last_amount_cents: number;
+  last_expense_date: IsoDateString;
 }
 
 function escapeLikePattern(value: string): string {
@@ -64,9 +80,17 @@ export function buildMonthlyExpensesFilterQuery(
 
   const trimmedSearch = query.search?.trim();
   if (trimmedSearch) {
-    conditions.push("LOWER(e.title) LIKE LOWER(?) ESCAPE '\\'");
-    params.push(`%${escapeLikePattern(trimmedSearch)}%`);
+    const pattern = `%${escapeLikePattern(trimmedSearch)}%`;
+    conditions.push(
+      "(LOWER(e.title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(COALESCE(e.notes, '')) LIKE LOWER(?) ESCAPE '\\')",
+    );
+    params.push(pattern, pattern);
   }
+
+  const orderBy =
+    query.sortBy === "AMOUNT_DESC"
+      ? "e.amount_cents DESC, e.expense_date DESC, e.created_at DESC"
+      : "e.expense_date DESC, e.created_at DESC";
 
   const sql = `
     SELECT
@@ -78,6 +102,7 @@ export function buildMonthlyExpensesFilterQuery(
       e.expense_date,
       e.billing_month,
       e.fixed_expense_id,
+      e.notes,
       e.created_at,
       e.updated_at,
       c.name AS category_name,
@@ -85,7 +110,7 @@ export function buildMonthlyExpensesFilterQuery(
     FROM expenses e
     INNER JOIN categories c ON c.id = e.category_id
     WHERE ${conditions.join(" AND ")}
-    ORDER BY e.expense_date DESC, e.created_at DESC;
+    ORDER BY ${orderBy};
   `.trim();
 
   return { sql, params };
@@ -103,9 +128,10 @@ export const expenseRepository = {
          expense_date,
          billing_month,
          fixed_expense_id,
+         notes,
          created_at,
          updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
         record.id,
         record.type,
@@ -115,6 +141,7 @@ export const expenseRepository = {
         record.expenseDate,
         record.billingMonth,
         record.fixedExpenseId,
+        record.notes ?? null,
         record.createdAt,
         record.updatedAt,
       ],
@@ -127,7 +154,7 @@ export const expenseRepository = {
     data: UpdateExpenseRecord,
   ): Promise<void> {
     const sets: string[] = [];
-    const params: (string | number)[] = [];
+    const params: (string | number | null)[] = [];
 
     if (data.title !== undefined) {
       sets.push("title = ?");
@@ -144,6 +171,10 @@ export const expenseRepository = {
     if (data.expenseDate !== undefined) {
       sets.push("expense_date = ?");
       params.push(data.expenseDate);
+    }
+    if (data.notes !== undefined) {
+      sets.push("notes = ?");
+      params.push(data.notes);
     }
 
     sets.push("updated_at = ?");
@@ -176,6 +207,7 @@ export const expenseRepository = {
          e.expense_date,
          e.billing_month,
          e.fixed_expense_id,
+         e.notes,
          e.created_at,
          e.updated_at,
          c.name AS category_name,
@@ -195,6 +227,53 @@ export const expenseRepository = {
     const { sql, params } = buildMonthlyExpensesFilterQuery(query);
     const rows = await db.getAllAsync<ExpenseWithCategoryRow>(sql, params);
     return rows.map(mapExpenseWithCategoryRow);
+  },
+
+  async findFrequentVariableExpenses(
+    db: DatabaseExecutor,
+    limit = 6,
+  ): Promise<FrequentVariableExpense[]> {
+    const rows = await db.getAllAsync<FrequentExpenseRow>(
+      `WITH ranked AS (
+         SELECT
+           e.title,
+           e.category_id,
+           c.name AS category_name,
+           e.amount_cents,
+           e.expense_date,
+           e.created_at,
+           COUNT(*) OVER (PARTITION BY LOWER(TRIM(e.title)), e.category_id) AS usage_count,
+           MAX(e.expense_date) OVER (PARTITION BY LOWER(TRIM(e.title)), e.category_id) AS max_date,
+           ROW_NUMBER() OVER (
+             PARTITION BY LOWER(TRIM(e.title)), e.category_id
+             ORDER BY e.expense_date DESC, e.created_at DESC
+           ) AS rn
+         FROM expenses e
+         INNER JOIN categories c ON c.id = e.category_id
+         WHERE e.type = 'VARIABLE'
+       )
+       SELECT
+         title,
+         category_id,
+         category_name,
+         usage_count,
+         amount_cents AS last_amount_cents,
+         max_date AS last_expense_date
+       FROM ranked
+       WHERE rn = 1
+       ORDER BY usage_count DESC, max_date DESC, created_at DESC
+       LIMIT ?;`,
+      [limit],
+    );
+
+    return rows.map((row) => ({
+      title: row.title,
+      categoryId: row.category_id,
+      categoryName: row.category_name,
+      count: Number(row.usage_count),
+      lastAmountCents: Number(row.last_amount_cents),
+      lastExpenseDate: row.last_expense_date,
+    }));
   },
 
   async getMonthlyTotalCents(
@@ -285,6 +364,7 @@ export const expenseRepository = {
          expense_date,
          billing_month,
          fixed_expense_id,
+         notes,
          created_at,
          updated_at
        FROM expenses

@@ -62,6 +62,12 @@ export async function createVariableExpense(
     expenseDate: input.expenseDate,
     billingMonth: null,
     fixedExpenseId: null,
+    notes:
+      input.notes !== undefined &&
+      input.notes !== null &&
+      input.notes.trim().length > 0
+        ? input.notes.trim()
+        : null,
     createdAt: now,
     updatedAt: now,
   };
@@ -265,6 +271,7 @@ export async function getMonthlySummary(
       totalCents,
       previousMonthTotalCents,
     ),
+    dailyAverageCents: null,
     byCategory,
     byType,
   };

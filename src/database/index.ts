@@ -27,6 +27,7 @@ export {
   fixedExpenseRepository,
   type UpdateFixedExpenseRecord,
 } from "@/database/repositories/fixedExpenseRepository";
+export { settingsRepository } from "@/database/repositories/settingsRepository";
 export {
   CATEGORY_IDS,
   CUSTOM_SERVICE_ID,

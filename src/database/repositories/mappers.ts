@@ -64,6 +64,7 @@ export interface ExpenseRow {
   expense_date: IsoDateString;
   billing_month: YearMonth | null;
   fixed_expense_id: string | null;
+  notes?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -152,6 +153,7 @@ export function mapExpenseRow(row: ExpenseRow): Expense {
     expenseDate: row.expense_date,
     billingMonth: row.billing_month,
     fixedExpenseId: row.fixed_expense_id,
+    notes: row.notes ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
