@@ -6,7 +6,7 @@ Implementar os fluxos completos de criação, visualização, edição e exclus�
 
 ## Branch e Git Flow
 
-- Crie a branch `feature/expense-crud-ui` a partir de `develop`.
+- Crie a branch `feature/expense-crud-ui` a partir de `dev`.
 - Siga `AGENTS.md` e `docs/PROJECT_SPEC.md`.
 
 ## Tarefas
@@ -55,4 +55,4 @@ Implementar os fluxos completos de criação, visualização, edição e exclus�
 - Zero SQL ou lógica de domínio pesada dentro dos componentes React.
 - `npx tsc --noEmit` e `npm test` passam sem erros.
 - `docs/PROGRESS.md` atualizado.
-- Commits organizados na branch `feature/expense-crud-ui`. Não fazer merge em `develop` automaticamente.
+- Commits organizados na branch `feature/expense-crud-ui`. Não fazer merge em `dev` automaticamente.

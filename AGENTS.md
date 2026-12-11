@@ -19,11 +19,11 @@ Leia sempre `docs/PROJECT_SPEC.md` (fonte da verdade de produto) e `docs/PROGRES
 
 ## Regras de Git Flow e Commits
 
-- Nunca commitar diretamente em `main` ou `develop`.
-- Criar sempre uma branch a partir de `develop` (`chore/*`, `feature/*`, `fix/*`, `release/*`).
+- Nunca commitar diretamente em `main` ou `dev`.
+- Criar sempre uma branch a partir de `dev` (`chore/*`, `feature/*`, `fix/*`, `release/*`).
 - Usar **Conventional Commits** em inglês ou português consistente (ex.: `feat(database): add initial sqlite migrations`, `chore(deps): upgrade expo sdk and dependencies`).
 - Fazer commits pequenos e lógicos por subetapa, sem misturar refatoração com feature nova.
-- Só fazer merge em `develop` após o usuário revisar ou aprovar explicitamente, salvo instrução direta no prompt.
+- Só fazer merge em `dev` após o usuário revisar ou aprovar explicitamente, salvo instrução direta no prompt.
 
 ## Checklist Obrigatório ao Finalizar Cada Tarefa
 

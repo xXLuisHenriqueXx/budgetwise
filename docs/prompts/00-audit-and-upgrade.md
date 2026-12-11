@@ -7,7 +7,7 @@ Inspecionar o estado atual do repositório `budgetwise`, configurar a estrutura 
 ## Regras de Execução
 
 - Siga estritamente `AGENTS.md`.
-- Crie a branch `chore/upgrade-expo-deps` a partir de `develop`.
+- Crie a branch `chore/upgrade-expo-deps` a partir de `dev`.
 - Não implemente telas ou regras de negócio ainda.
 
 ## Passos Obrigatórios
@@ -34,4 +34,4 @@ Inspecionar o estado atual do repositório `budgetwise`, configurar a estrutura 
 4. **Entrega e Git**
    - Atualize `docs/PROGRESS.md` com a versão final do Expo SDK, React Native, Expo Router e `expo-sqlite`.
    - Faça commits organizados na branch `chore/upgrade-expo-deps` (ex.: `chore(deps): upgrade expo sdk and align packages`, `chore(config): update tsconfig and expo config`).
-   - NÃO faça merge em `develop` automaticamente; informe os comandos para revisão.
+   - NÃO faça merge em `dev` automaticamente; informe os comandos para revisão.

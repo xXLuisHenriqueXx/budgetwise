@@ -6,7 +6,7 @@ Implementar a camada de regras de negócio (`src/services/`), incluindo validaç
 
 ## Branch e Git Flow
 
-- Crie a branch `feature/business-services` a partir de `develop`.
+- Crie a branch `feature/business-services` a partir de `dev`.
 - Siga `AGENTS.md` e `docs/PROJECT_SPEC.md`.
 
 ## Tarefas
@@ -63,4 +63,4 @@ Implementar a camada de regras de negócio (`src/services/`), incluindo validaç
 - Nenhuma regra de negócio acoplada a React/UI.
 - `npx tsc --noEmit` e `npm test` passam sem erros.
 - `docs/PROGRESS.md` atualizado.
-- Commits organizados na branch `feature/business-services`. Não fazer merge em `develop` automaticamente.
+- Commits organizados na branch `feature/business-services`. Não fazer merge em `dev` automaticamente.

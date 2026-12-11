@@ -6,7 +6,7 @@ Construir a biblioteca de componentes base acessíveis, os hooks de integração
 
 ## Branch e Git Flow
 
-- Crie a branch `feature/dashboard-filters` a partir de `develop`.
+- Crie a branch `feature/dashboard-filters` a partir de `dev`.
 - Siga `AGENTS.md` e `docs/PROJECT_SPEC.md`.
 
 ## Tarefas
@@ -49,4 +49,4 @@ Construir a biblioteca de componentes base acessíveis, os hooks de integração
 - `npx tsc --noEmit` e `npm test` passam sem erros.
 - App carrega o dashboard sem erros de runtime/Metro.
 - `docs/PROGRESS.md` atualizado.
-- Commits organizados na branch `feature/dashboard-filters`. Não fazer merge em `develop` automaticamente.
+- Commits organizados na branch `feature/dashboard-filters`. Não fazer merge em `dev` automaticamente.

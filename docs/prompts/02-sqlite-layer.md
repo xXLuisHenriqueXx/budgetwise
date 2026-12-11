@@ -6,7 +6,7 @@ Implementar toda a infraestrutura de persistência local em SQLite com `expo-sql
 
 ## Branch e Git Flow
 
-- Crie a branch `feature/sqlite-layer` a partir de `develop` (após a Etapa 01 estar integrada).
+- Crie a branch `feature/sqlite-layer` a partir de `dev` (após a Etapa 01 estar integrada).
 - Siga estritamente `AGENTS.md` e o schema da Seção 5 de `docs/PROJECT_SPEC.md`.
 
 ## Tarefas
@@ -60,4 +60,4 @@ Implementar toda a infraestrutura de persistência local em SQLite com `expo-sql
 - Zero imports de `expo-sqlite` fora de `src/database/`.
 - `npx tsc --noEmit` e `npm test` passam sem erros.
 - `docs/PROGRESS.md` atualizado.
-- Commits limpos na branch `feature/sqlite-layer`. Não fazer merge em `develop` automaticamente.
+- Commits limpos na branch `feature/sqlite-layer`. Não fazer merge em `dev` automaticamente.

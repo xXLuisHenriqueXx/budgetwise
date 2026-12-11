@@ -6,7 +6,7 @@ Organizar a estrutura de pastas definida em `docs/PROJECT_SPEC.md`, limpar arqui
 
 ## Branch e Git Flow
 
-- Crie a branch `feature/domain-and-utils` a partir de `develop`.
+- Crie a branch `feature/domain-and-utils` a partir de `dev`.
 - Siga todas as regras de `AGENTS.md`.
 
 ## Tarefas
@@ -50,4 +50,4 @@ Organizar a estrutura de pastas definida em `docs/PROJECT_SPEC.md`, limpar arqui
 - `npx tsc --noEmit` passa sem erros.
 - `npm test` passa com 100% dos testes criados verdes.
 - `docs/PROGRESS.md` atualizado.
-- Commits organizados seguindo Conventional Commits na branch `feature/domain-and-utils`. Não fazer merge em `develop` automaticamente.
+- Commits organizados seguindo Conventional Commits na branch `feature/domain-and-utils`. Não fazer merge em `dev` automaticamente.

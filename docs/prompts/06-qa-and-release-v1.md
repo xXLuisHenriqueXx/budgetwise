@@ -6,7 +6,7 @@ Validar todos os critérios de aceite da V1, auditar conformidade arquitetural, 
 
 ## Branch e Git Flow
 
-- Crie a branch `release/v1.0.0` a partir de `develop` (após todas as features `01` a `05` estarem mergeadas em `develop`).
+- Crie a branch `release/v1.0.0` a partir de `dev` (após todas as features `01` a `05` estarem mergeadas em `dev`).
 - Nenhuma nova feature fora do escopo da V1 deve ser adicionada nesta branch — apenas correções de bugs, ajustes de UX/acessibilidade, testes e metadados de versão.
 
 ## Tarefas
@@ -47,13 +47,13 @@ Validar todos os critérios de aceite da V1, auditar conformidade arquitetural, 
 5. **Entrega da Release (Git Flow)**
    - Faça commits finais na branch `release/v1.0.0` (ex.: `chore(release): prepare v1.0.0`).
    - **NÃO faça push ou merge em `main` sem confirmação explícita.**
-   - Ao final, forneça ao usuário o bloco exato de comandos Git para revisar, finalizar o merge em `main`, criar a tag anotada `v1.0.0`, sincronizar `develop` e remover a branch de release:
+   - Ao final, forneça ao usuário o bloco exato de comandos Git para revisar, finalizar o merge em `main`, criar a tag anotada `v1.0.0`, sincronizar `dev` e remover a branch de release:
      ```bash
      git checkout main
      git merge --no-ff release/v1.0.0 -m "chore(release): merge v1.0.0 into main"
      git tag -a v1.0.0 -m "Release v1.0.0 — BudgetWise V1 offline-first"
-     git checkout develop
-     git merge --no-ff release/v1.0.0 -m "chore(release): sync develop with v1.0.0"
+     git checkout dev
+     git merge --no-ff release/v1.0.0 -m "chore(release): sync dev with v1.0.0"
      git branch -d release/v1.0.0
-     git push origin main develop --tags
+     git push origin main dev --tags
      ```
