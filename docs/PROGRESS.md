@@ -4,13 +4,13 @@
 
 - **Versão alvo:** v1.0.0
 - **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/domain-and-utils` (baseada em `dev`)
+- **Branch atual:** `feature/sqlite-layer` (baseada em `dev`)
 
 ## Checklist de Fases
 
 - [x] 00 — Auditoria do repositório, setup Git Flow e atualização do Expo/pacotes
 - [x] 01 — Estrutura `src/`, domínio, utilitários e testes unitários
-- [ ] 02 — Camada SQLite, migrations, índices, seed e repositories
+- [x] 02 — Camada SQLite, migrations, índices, seed e repositories
 - [ ] 03 — Services/Use Cases, validações, transações e geração de gastos fixos
 - [ ] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
 - [ ] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
@@ -27,9 +27,15 @@
   - `src/utils/currency.ts`: formatação e parsing 100% textual/inteiro em centavos (sem divisão float nem `parseFloat`), garantindo determinismo entre Node, Jest e Hermes.
   - `src/utils/dates.ts`: aritmética pura de calendário gregoriano (`YYYY-MM` / `YYYY-MM-DD`, bissextos, virada de ano, intervalo fechado-aberto `[startDate, endDateExclusive)` e ajuste de dia 31 para meses curtos) sem dependência de fuso horário.
   - `src/utils/calculations.ts` e `src/utils/id.ts`: percentuais/variação mensal inteira e geração local de UUID via `expo-crypto`.
-- **Etapa 01 — Testes e limpeza:** Substituído `README.md` boilerplate do template Expo, configurado `moduleNameMapper` (`@/* -> src/*`) no Jest e `"types": ["jest"]` no `tsconfig.json` (exigido pelo TypeScript 6.0). Suíte unitária verde com 4 arquivos e 31 testes.
+- **Etapa 01 — Testes e limpeza:** Substituído `README.md` boilerplate do template Expo, configurado `moduleNameMapper` (`@/* -> src/*`) no Jest e `"types": ["jest"]` no `tsconfig.json` (exigido pelo TypeScript 6.0).
+- **Etapa 02 — Camada SQLite e Schema:**
+  - `src/database/client.ts`: singleton `openDatabaseAsync('budgetwise.db')` configurando `PRAGMA journal_mode = WAL;` e `PRAGMA foreign_keys = ON;`, com helper `runInTransaction()` usando `withExclusiveTransactionAsync` no nativo e fallback para `withTransactionAsync` na web.
+  - `src/database/migrations/`: runner versionado via `PRAGMA user_version` rodando cada migration em transação atômica; `001_initial_schema.ts` cria as 6 tabelas (`categories`, `services`, `plans`, `fixed_expenses`, `expenses`, `fixed_expense_skips`), constraints `CHECK`/`FK`/`UNIQUE` e todos os índices obrigatórios (incluindo índice único parcial `uq_expenses_fixed_month`).
+  - `src/database/seed/index.ts`: seed idempotente (`INSERT OR IGNORE`) com IDs determinísticos para as 8 categorias iniciais, 10 serviços de streaming + `Outro serviço` (`is_custom = 1`) e 24 planos iniciais em centavos inteiros.
+  - `src/database/repositories/`: `categoryRepository`, `catalogRepository`, `fixedExpenseRepository`, `expenseRepository` (consultas parametrizadas `?`, intervalo fechado-aberto `>= startDate AND < endDateExclusive`, agregações `SUM`/`GROUP BY`, controle de `fixed_expense_skips`) e mapeadores explícitos `snake_case` -> `camelCase`.
+  - `src/providers/DatabaseProvider.tsx`: bootstrap único integrado ao `src/app/_layout.tsx` com estados de loading, erro amigável e `retry()`. Removidos os protótipos legados (`expense.repository.ts`, `useExpenses.ts`, `getMonthRange.ts`), garantindo zero imports de `expo-sqlite` fora de `src/database/`.
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/domain-and-utils` em `dev`.
+  - Revisar e fazer merge de `feature/sqlite-layer` em `dev`.
   - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
-  - Iniciar Etapa 02 (`feature/sqlite-layer`) substituindo os protótipos iniciais em `src/database/` e removendo `src/utils/getMonthRange.ts` ao migrar para `getMonthDateRange`.
+  - Iniciar Etapa 03 (`feature/business-services`).
   - Definir biblioteca de gráficos na Etapa 04.
