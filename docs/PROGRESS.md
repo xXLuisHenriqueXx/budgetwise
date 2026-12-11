@@ -4,14 +4,14 @@
 
 - **Versão alvo:** v1.0.0
 - **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/sqlite-layer` (baseada em `dev`)
+- **Branch atual:** `feature/business-services` (baseada em `dev`)
 
 ## Checklist de Fases
 
 - [x] 00 — Auditoria do repositório, setup Git Flow e atualização do Expo/pacotes
 - [x] 01 — Estrutura `src/`, domínio, utilitários e testes unitários
 - [x] 02 — Camada SQLite, migrations, índices, seed e repositories
-- [ ] 03 — Services/Use Cases, validações, transações e geração de gastos fixos
+- [x] 03 — Services/Use Cases, validações, transações e geração de gastos fixos
 - [ ] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
 - [ ] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
@@ -34,8 +34,12 @@
   - `src/database/seed/index.ts`: seed idempotente (`INSERT OR IGNORE`) com IDs determinísticos para as 8 categorias iniciais, 10 serviços de streaming + `Outro serviço` (`is_custom = 1`) e 24 planos iniciais em centavos inteiros.
   - `src/database/repositories/`: `categoryRepository`, `catalogRepository`, `fixedExpenseRepository`, `expenseRepository` (consultas parametrizadas `?`, intervalo fechado-aberto `>= startDate AND < endDateExclusive`, agregações `SUM`/`GROUP BY`, controle de `fixed_expense_skips`) e mapeadores explícitos `snake_case` -> `camelCase`.
   - `src/providers/DatabaseProvider.tsx`: bootstrap único integrado ao `src/app/_layout.tsx` com estados de loading, erro amigável e `retry()`. Removidos os protótipos legados (`expense.repository.ts`, `useExpenses.ts`, `getMonthRange.ts`), garantindo zero imports de `expo-sqlite` fora de `src/database/`.
+- **Etapa 03 — Services, Validações e Motor de Recorrência:**
+  - `src/services/errors.ts` e `src/services/validation.ts`: classes `AppError`, `ValidationError` (com mapa `fieldErrors` para UI) e `NotFoundError`, além de validação prévia de título, centavos inteiros positivos, datas ISO válidas e meses `YYYY-MM`.
+  - `src/services/fixed-expenses/index.ts`: `syncFixedExpensesForMonth` 100% idempotente, `createFixedExpense` em transação única (criando regra + materializando mês de início e mês corrente quando aplicável), `updateFixedExpense` preservando histórico de meses passados (com opção `applyToCurrentMonth`), `toggleFixedExpenseStatus` (pausa com `endDate` preservando histórico e reativação limpando `endDate`) e `listFixedExpenses`.
+  - `src/services/expenses/index.ts` e `src/services/catalog/index.ts`: `createVariableExpense`, `updateExpense`, `deleteExpense` (registrando skip em `fixed_expense_skips` dentro de transação para ocorrências fixas), `getExpenseById`, `getMonthlyExpenses`, `getMonthlySummary` e listagens de catálogo/categorias — sem acoplamento a React/UI.
+  - Testes unitários de integração com SQLite real em memória (`node:sqlite` via `src/database/testing/createTestDatabase.ts`), totalizando 12 suítes e 77 testes verdes.
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/sqlite-layer` em `dev`.
+  - Revisar e fazer merge de `feature/business-services` em `dev`.
   - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
-  - Iniciar Etapa 03 (`feature/business-services`).
-  - Definir biblioteca de gráficos na Etapa 04.
+  - Iniciar Etapa 04 (`feature/dashboard-filters`) e definir a biblioteca de gráficos.
