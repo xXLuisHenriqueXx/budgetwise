@@ -3,7 +3,7 @@ import { EXPENSE_TYPE } from "@/domain/constants/expense";
 import {
   createTestDatabase,
   type TestDatabaseHandle,
-} from "@/services/__tests__/helpers/createTestDatabase";
+} from "@/database/testing/createTestDatabase";
 import {
   listCatalogServices,
   listCategories,
