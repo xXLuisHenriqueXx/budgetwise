@@ -8,6 +8,7 @@ import {
 } from "@/components/expenses/inputMasks";
 import { Input } from "@/components/ui/Input";
 import type { IsoDateString } from "@/domain/types";
+import { usePreferences } from "@/providers/PreferencesProvider";
 import { getTodayIsoDate, isValidIsoDate } from "@/utils/dates";
 
 export interface DateInputProps {
@@ -27,6 +28,7 @@ export function DateInput({
   helperText = "Formato DD/MM/AAAA",
   editable = true,
 }: DateInputProps) {
+  const { theme } = usePreferences();
   const [draftText, setDraftText] = useState<string | null>(null);
 
   const displayValue =
@@ -75,7 +77,7 @@ export function DateInput({
             accessibilityLabel="Preencher com a data de hoje"
             className="min-h-11 items-center justify-center rounded-xl px-2.5 active:bg-foreground/10"
           >
-            <Text className="text-xs font-semibold text-primary">Hoje</Text>
+            <Text className="text-xs font-semibold" style={{ color: theme.primary }}>Hoje</Text>
           </Pressable>
         ) : null
       }

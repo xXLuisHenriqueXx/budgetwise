@@ -22,10 +22,18 @@ export {
   createVariableExpense,
   deleteExpense,
   getExpenseById,
+  getFrequentVariableExpenses,
   getMonthlyExpenses,
   getMonthlySummary,
   updateExpense,
 } from "@/services/expenses";
+export {
+  DEFAULT_APP_PREFERENCES,
+  getAppPreferences,
+  setMonthlyBudgetLimit,
+  setPrivacyMode,
+  setThemePreference,
+} from "@/services/settings/settingsService";
 export {
   buildFixedExpenseTitle,
   createFixedExpense,

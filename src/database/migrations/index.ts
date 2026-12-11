@@ -3,11 +3,15 @@ import {
   migration001InitialSchema,
   type Migration,
 } from "@/database/migrations/001_initial_schema";
+import { migration002NotesAndSettings } from "@/database/migrations/002_notes_and_settings";
 import type { DatabaseConnection } from "@/database/types";
 
 export type { Migration };
 
-export const MIGRATIONS: readonly Migration[] = [migration001InitialSchema];
+export const MIGRATIONS: readonly Migration[] = [
+  migration001InitialSchema,
+  migration002NotesAndSettings,
+];
 
 /**
  * Executa todas as migrations pendentes em ordem crescente de versão,

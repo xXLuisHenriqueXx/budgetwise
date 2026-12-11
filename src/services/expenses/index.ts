@@ -11,6 +11,8 @@ import type {
   CategorySummaryItem,
   CreateVariableExpenseInput,
   ExpenseFilters,
+  FrequentVariableExpense,
+  IsoDateString,
   MonthlySummary,
   TypeSummaryItem,
   UpdateExpenseInput,
@@ -24,10 +26,16 @@ import {
   validateYearMonth,
 } from "@/services/validation";
 import {
+  calculateDailyAverageCents,
   calculatePercentage,
   calculateVariationPercentage,
 } from "@/utils/calculations";
-import { getMonthDateRange, getPreviousYearMonth } from "@/utils/dates";
+import {
+  getMonthDateRange,
+  getPreviousYearMonth,
+  getSubPeriodRangeWithinMonth,
+  getTodayIsoDate,
+} from "@/utils/dates";
 import { generateId } from "@/utils/id";
 
 /**
@@ -62,6 +70,12 @@ export async function createVariableExpense(
     expenseDate: input.expenseDate,
     billingMonth: null,
     fixedExpenseId: null,
+    notes:
+      input.notes !== undefined &&
+      input.notes !== null &&
+      input.notes.trim().length > 0
+        ? input.notes.trim()
+        : null,
     createdAt: now,
     updatedAt: now,
   };
@@ -113,11 +127,19 @@ export async function updateExpense(
 
   const now = new Date().toISOString();
 
+  const normalizedNotes =
+    input.notes === undefined
+      ? undefined
+      : input.notes === null || input.notes.trim().length === 0
+        ? null
+        : input.notes.trim();
+
   await expenseRepository.update(conn, id, {
     title: input.title !== undefined ? input.title.trim() : undefined,
     amountCents: input.amountCents,
     categoryId: input.categoryId,
     expenseDate: input.expenseDate,
+    notes: normalizedNotes,
     updatedAt: now,
   });
 
@@ -178,29 +200,46 @@ export async function getMonthlyExpenses(
   yearMonth: YearMonth,
   filters?: ExpenseFilters,
   db?: DatabaseConnection,
+  todayIsoDate: IsoDateString = getTodayIsoDate(),
 ): Promise<ExpenseWithCategory[]> {
   validateYearMonth(yearMonth);
   const conn = db ?? (await getDatabase());
 
   await syncFixedExpensesForMonth(yearMonth, conn);
 
-  const { startDate, endDateExclusive } = getMonthDateRange(yearMonth);
+  const period = filters?.period ?? "FULL_MONTH";
+  const { startDate, endDateExclusive } = getSubPeriodRangeWithinMonth(
+    yearMonth,
+    period,
+    todayIsoDate,
+  );
   return expenseRepository.findByMonthWithFilters(conn, {
     startDate,
     endDateExclusive,
     categoryId: filters?.categoryId ?? null,
     type: filters?.type ?? null,
     search: filters?.search,
+    sortBy: filters?.sortBy ?? "DATE_DESC",
   });
 }
 
+export async function getFrequentVariableExpenses(
+  limit = 6,
+  db?: DatabaseConnection,
+): Promise<FrequentVariableExpense[]> {
+  const conn = db ?? (await getDatabase());
+  const safeLimit = Number.isInteger(limit) && limit > 0 ? limit : 6;
+  return expenseRepository.findFrequentVariableExpenses(conn, safeLimit);
+}
+
 /**
- * Sincroniza o mês selecionado e agrega totais, comparativo mensal e distribuições
- * diretamente via consultas SQLite (SUM / GROUP BY).
+ * Sincroniza o mês selecionado e agrega totais, comparativo mensal, média diária
+ * e distribuições diretamente via consultas SQLite (SUM / GROUP BY).
  */
 export async function getMonthlySummary(
   yearMonth: YearMonth,
   db?: DatabaseConnection,
+  todayIsoDate: IsoDateString = getTodayIsoDate(),
 ): Promise<MonthlySummary> {
   validateYearMonth(yearMonth);
   const conn = db ?? (await getDatabase());
@@ -264,6 +303,11 @@ export async function getMonthlySummary(
     variationPercentage: calculateVariationPercentage(
       totalCents,
       previousMonthTotalCents,
+    ),
+    dailyAverageCents: calculateDailyAverageCents(
+      totalCents,
+      yearMonth,
+      todayIsoDate,
     ),
     byCategory,
     byType,

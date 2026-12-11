@@ -1,7 +1,7 @@
 import { Modal, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 export interface ConfirmDialogProps {
   visible: boolean;
@@ -26,6 +26,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { theme } = usePreferences();
+
   return (
     <Modal
       visible={visible}
@@ -35,7 +37,7 @@ export function ConfirmDialog({
     >
       <View
         className="flex-1 items-center justify-center px-6"
-        style={{ backgroundColor: COLORS.overlay }}
+        style={{ backgroundColor: theme.overlay }}
       >
         <Pressable
           className="absolute inset-0"
@@ -45,12 +47,24 @@ export function ConfirmDialog({
         />
 
         <View
-          className="w-full max-w-md gap-y-4 rounded-3xl border border-foreground/15 bg-card p-6"
+          className="w-full max-w-md gap-y-4 rounded-3xl border p-6"
+          style={{
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+          }}
           accessibilityViewIsModal
         >
           <View className="gap-y-2">
-            <Text className="text-xl font-bold text-foreground">{title}</Text>
-            <Text className="text-sm leading-5 text-foreground/75">
+            <Text
+              className="text-xl font-bold"
+              style={{ color: theme.foreground }}
+            >
+              {title}
+            </Text>
+            <Text
+              className="text-sm leading-5"
+              style={{ color: theme.mutedForeground }}
+            >
               {description}
             </Text>
           </View>

@@ -22,15 +22,22 @@ import type {
   Plan,
   Service,
 } from "@/domain/entities";
-import type { YearMonth } from "@/domain/types";
+import type { AppSetting, AppSettingKey, YearMonth } from "@/domain/types";
 import { ValidationError } from "@/services/errors";
 import { getMonthlyExpenses } from "@/services/expenses";
 import { validateYearMonth } from "@/services/validation";
 import { formatMonthlyExpensesToCsv } from "@/utils/csv";
 import { getTodayIsoDate, isValidIsoDate } from "@/utils/dates";
 
-export const BACKUP_SCHEMA_VERSION = 1;
+export const BACKUP_SCHEMA_VERSION = 2;
+export const SUPPORTED_BACKUP_SCHEMA_VERSIONS = new Set([1, 2]);
 export const BACKUP_APP_VERSION = "1.0.0";
+
+const VALID_SETTING_KEYS = new Set<AppSettingKey>([
+  "monthly_budget_limit_cents",
+  "privacy_mode",
+  "theme_preference",
+]);
 
 const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -259,6 +266,8 @@ function validateExpense(raw: unknown, index: number): Expense {
       ? null
       : assertYearMonth(raw.billingMonth, `expenses[${index}].billingMonth`);
 
+  const notes = assertNullableString(raw.notes, `expenses[${index}].notes`);
+
   return {
     id: assertNonEmptyString(raw.id, `expenses[${index}].id`),
     type: type as ExpenseType,
@@ -280,6 +289,7 @@ function validateExpense(raw: unknown, index: number): Expense {
       raw.fixedExpenseId,
       `expenses[${index}].fixedExpenseId`,
     ),
+    notes: notes !== null && notes.trim().length > 0 ? notes.trim() : null,
     createdAt: assertNonEmptyString(
       raw.createdAt,
       `expenses[${index}].createdAt`,
@@ -287,6 +297,28 @@ function validateExpense(raw: unknown, index: number): Expense {
     updatedAt: assertNonEmptyString(
       raw.updatedAt,
       `expenses[${index}].updatedAt`,
+    ),
+  };
+}
+
+function validateAppSetting(raw: unknown, index: number): AppSetting {
+  if (!isRecord(raw)) {
+    throw new ValidationError({
+      appSettings: `Preferência #${index + 1} inválida.`,
+    });
+  }
+  const key = assertNonEmptyString(raw.key, `appSettings[${index}].key`);
+  if (!VALID_SETTING_KEYS.has(key as AppSettingKey)) {
+    throw new ValidationError({
+      appSettings: `Chave de preferência desconhecida em #${index + 1}: ${key}.`,
+    });
+  }
+  return {
+    key: key as AppSettingKey,
+    value: assertNonEmptyString(raw.value, `appSettings[${index}].value`),
+    updatedAt: assertNonEmptyString(
+      raw.updatedAt,
+      `appSettings[${index}].updatedAt`,
     ),
   };
 }
@@ -334,12 +366,16 @@ export function validateBackupPayload(rawJson: string): BackupPayload {
     });
   }
 
-  if (parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+  if (
+    typeof parsed.schemaVersion !== "number" ||
+    !SUPPORTED_BACKUP_SCHEMA_VERSIONS.has(parsed.schemaVersion)
+  ) {
     throw new ValidationError({
-      schemaVersion: `Versão de schema incompatível (${String(parsed.schemaVersion)}). Esperado: ${BACKUP_SCHEMA_VERSION}.`,
+      schemaVersion: `Versão de schema incompatível (${String(parsed.schemaVersion)}). Versões suportadas: 1 e 2.`,
     });
   }
 
+  const schemaVersion = parsed.schemaVersion;
   const exportedAt = assertNonEmptyString(parsed.exportedAt, "exportedAt");
   const appVersion = assertNonEmptyString(parsed.appVersion, "appVersion");
 
@@ -356,6 +392,7 @@ export function validateBackupPayload(rawJson: string): BackupPayload {
     fixedExpenses,
     expenses,
     fixedExpenseSkips,
+    appSettings,
   } = parsed.data;
 
   if (
@@ -371,8 +408,18 @@ export function validateBackupPayload(rawJson: string): BackupPayload {
     });
   }
 
+  let validatedAppSettings: AppSetting[] | undefined;
+  if (appSettings !== undefined) {
+    if (!Array.isArray(appSettings)) {
+      throw new ValidationError({
+        appSettings: "O campo 'appSettings' deve ser uma lista válida.",
+      });
+    }
+    validatedAppSettings = appSettings.map(validateAppSetting);
+  }
+
   return {
-    schemaVersion: BACKUP_SCHEMA_VERSION,
+    schemaVersion,
     exportedAt,
     appVersion,
     data: {
@@ -382,6 +429,7 @@ export function validateBackupPayload(rawJson: string): BackupPayload {
       fixedExpenses: fixedExpenses.map(validateFixedExpense),
       expenses: expenses.map(validateExpense),
       fixedExpenseSkips: fixedExpenseSkips.map(validateSkip),
+      appSettings: validatedAppSettings,
     },
   };
 }

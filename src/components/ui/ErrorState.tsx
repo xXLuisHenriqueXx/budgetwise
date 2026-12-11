@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 export interface ErrorStateProps {
   title?: string;
@@ -16,15 +17,24 @@ export function ErrorState({
   retryLabel = "Tentar novamente",
   onRetry,
 }: ErrorStateProps) {
+  const { theme } = usePreferences();
+
   return (
     <Card
-      className="items-center gap-y-3 border-error/40 py-7"
+      className="items-center gap-y-3 py-7"
+      style={{ borderColor: theme.error }}
       accessibilityRole="alert"
     >
-      <Text className="text-center text-lg font-semibold text-error">
+      <Text
+        className="text-center text-lg font-semibold"
+        style={{ color: theme.error }}
+      >
         {title}
       </Text>
-      <Text className="text-center text-sm leading-5 text-foreground/80">
+      <Text
+        className="text-center text-sm leading-5"
+        style={{ color: theme.foreground }}
+      >
         {message}
       </Text>
       {onRetry ? (

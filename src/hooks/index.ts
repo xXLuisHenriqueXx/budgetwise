@@ -26,4 +26,8 @@ export {
   useFixedExpenses,
   type UseFixedExpensesResult,
 } from "@/hooks/useFixedExpenses";
+export {
+  useFrequentExpenses,
+  type UseFrequentExpensesResult,
+} from "@/hooks/useFrequentExpenses";
 export { useMonth, type UseMonthResult } from "@/hooks/useMonth";

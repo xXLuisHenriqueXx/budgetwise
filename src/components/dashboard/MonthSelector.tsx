@@ -1,7 +1,7 @@
 import { ArrowLeft2, ArrowRight2 } from "iconsax-react-nativejs";
 import { Pressable, Text, View } from "react-native";
 
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 export interface MonthSelectorProps {
   monthLabel: string;
@@ -18,22 +18,31 @@ export function MonthSelector({
   onNext,
   onGoToCurrent,
 }: MonthSelectorProps) {
+  const { theme } = usePreferences();
+
   return (
     <View className="gap-y-2">
-      <View className="flex-row items-center justify-between rounded-2xl border border-foreground/10 bg-card px-2 py-1.5">
+      <View
+        className="flex-row items-center justify-between rounded-2xl border px-2 py-1.5"
+        style={{
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+        }}
+      >
         <Pressable
           onPress={onPrevious}
           accessibilityRole="button"
           accessibilityLabel="Mês anterior"
-          className="h-11 w-11 items-center justify-center rounded-xl active:bg-foreground/10"
+          className="h-11 w-11 items-center justify-center rounded-xl active:opacity-75"
         >
-          <ArrowLeft2 size={20} color={COLORS.foreground} variant="Linear" />
+          <ArrowLeft2 size={20} color={theme.foreground} variant="Linear" />
         </Pressable>
 
         <View className="flex-1 items-center px-2">
           <Text
             accessibilityRole="header"
-            className="text-base font-semibold text-foreground"
+            className="text-base font-semibold"
+            style={{ color: theme.foreground }}
           >
             {monthLabel}
           </Text>
@@ -43,9 +52,9 @@ export function MonthSelector({
           onPress={onNext}
           accessibilityRole="button"
           accessibilityLabel="Próximo mês"
-          className="h-11 w-11 items-center justify-center rounded-xl active:bg-foreground/10"
+          className="h-11 w-11 items-center justify-center rounded-xl active:opacity-75"
         >
-          <ArrowRight2 size={20} color={COLORS.foreground} variant="Linear" />
+          <ArrowRight2 size={20} color={theme.foreground} variant="Linear" />
         </Pressable>
       </View>
 
@@ -55,9 +64,12 @@ export function MonthSelector({
             onPress={onGoToCurrent}
             accessibilityRole="button"
             accessibilityLabel="Voltar para o mês atual"
-            className="min-h-11 items-center justify-center rounded-full px-4 py-1.5 active:bg-foreground/10"
+            className="min-h-11 items-center justify-center rounded-full px-4 py-1.5 active:opacity-75"
           >
-            <Text className="text-xs font-semibold text-primary">
+            <Text
+              className="text-xs font-semibold"
+              style={{ color: theme.primary }}
+            >
               Voltar para o mês atual
             </Text>
           </Pressable>

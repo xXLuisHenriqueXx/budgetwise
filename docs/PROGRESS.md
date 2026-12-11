@@ -4,7 +4,7 @@
 
 - **Versão alvo:** v1.0.0
 - **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, `expo-file-system` `58.0.17`, `expo-sharing` `58.0.24`, `expo-document-picker` `58.0.5`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/v1-enhancements` (baseada em `dev`)
+- **Branch atual:** `feature/daily-ux-polish` (baseada em `dev`)
 
 ## Checklist de Fases
 
@@ -15,7 +15,7 @@
 - [x] 04 — UI base, hooks, dashboard mensal, gráficos e filtros
 - [x] 05 — Telas de cadastro (`/expenses/add`), detalhes/edição (`/expenses/[id]`) e gestão de fixos
 - [x] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
-- [ ] 05c — Polimento de UX diário: atalhos "Mais usados", lista por dia com ordenação/período, modo privacidade, calculadora no valor, média diária, observações, teto mensal e tema escuro
+- [x] 05c — Polimento de UX diário: atalhos "Mais usados", lista por dia com ordenação/período, modo privacidade, calculadora no valor, média diária, observações, teto mensal e tema escuro
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas
@@ -55,7 +55,13 @@
   - Backup e exportação: `src/utils/csv.ts` (BOM UTF-8 + `;` + escape RFC 4180 para Excel pt-BR), `src/database/repositories/backupRepository.ts` (exportação/restauração das 6 tabelas respeitando ordem de FKs), `src/services/backup/index.ts` (validação estrita prévia + restauração em transação atômica com rollback automático), `src/hooks/useBackup.ts` e tela `/backup` acessível pelo header do Dashboard com `ConfirmDialog` antes de sobrescrever dados locais e tratamento de `Sharing.isAvailableAsync() === false`.
   - Badge comparativo mensal: `src/utils/comparison.ts` + `MonthlySummaryCard.tsx` exibindo o mês anterior explicitamente (`+8% em relação a julho`, `-12% em relação a dez/2025`), texto neutro quando mês anterior é zero (`Sem gastos em <mês>`), omissão quando ambos são zero e `"Mesmo valor que <mês>"` em empate.
   - Duplicar gasto: atalho acessível "Duplicar gasto" em `ExpenseListItem` (gastos `VARIABLE`) e `/expenses/[id]`, pré-preenchendo `/expenses/add` com data de hoje (`getTodayIsoDate()`) para revisão e salvamento explícito.
+- **Etapa 05c — Polimento de UX Diário, Preferências e Migration 002:**
+  - Migration `002_notes_and_settings.ts` (`PRAGMA user_version = 2`): adicionada coluna `notes TEXT` em `expenses` e tabela `app_settings` (`monthly_budget_limit_cents`, `privacy_mode`, `theme_preference`) com `settingsRepository.ts` e `settingsService.ts`.
+  - Backup v2 + retrocompatibilidade v1: `exportFullBackupJson()` exporta `schemaVersion: 2` incluindo `notes` e `appSettings`; `importFullBackupJson()` aceita tanto `schemaVersion: 1` (preenchendo `notes = null` e preservando `app_settings` locais) quanto `schemaVersion: 2` em transação atômica. CSV atualizado com coluna `Observacoes`.
+  - Utilitários inteiros puros: `currencyCalculator.ts` (`+`, `-`, `÷2` exclusivamente em centavos inteiros), `calculateDailyAverageCents`, `calculateBudgetProgress`, `formatExpenseSectionDate`, `getSubPeriodRangeWithinMonth` e `groupExpensesByDate`.
+  - Tema Claro/Escuro/Sistema: paletas WCAG AA `lightTheme` e `darkTheme` em `src/theme/tokens.ts`, `userInterfaceStyle: "automatic"` em `app.json`, `PreferencesProvider` (tema, modo privacidade com `maskCurrency`, teto mensal) e tela `/settings` com aparência, teto mensal, privacidade e ações de backup integradas.
+  - UX diária no Dashboard e formulários: `SectionList` agrupada por dia (`Hoje`/`Ontem`/`DD/MM`) com subtotal diário (ou seção única em `Maior valor`), busca em `title` + `notes`, filtros de período rápido (`Mês todo`/`7 dias`/`Hoje`) e ordenação, barra de progresso do teto + média diária no `MonthlySummaryCard`, atalhos "Mais usados" (`getFrequentVariableExpenses`), calculadora compacta no `CurrencyInput` e campo opcional de observação (`0/200`).
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/v1-enhancements` em `dev`.
+  - Revisar e fazer merge de `feature/daily-ux-polish` em `dev`.
   - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
   - Iniciar Etapa 06 (`release/v1.0.0`) para QA completo dos critérios de aceite da V1 e preparação da release.

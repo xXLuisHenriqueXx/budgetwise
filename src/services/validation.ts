@@ -56,6 +56,21 @@ export function validateYearMonth(yearMonth: string): void {
   }
 }
 
+export const MAX_NOTES_LENGTH = 200;
+
+export function validateNotes(notes?: string | null): string | null {
+  if (notes === undefined || notes === null) {
+    return null;
+  }
+  if (typeof notes !== "string") {
+    return "Observação inválida.";
+  }
+  if (notes.trim().length > MAX_NOTES_LENGTH) {
+    return `A observação pode ter no máximo ${MAX_NOTES_LENGTH} caracteres.`;
+  }
+  return null;
+}
+
 export function validateCreateVariableExpenseInput(
   input: CreateVariableExpenseInput,
 ): void {
@@ -74,6 +89,9 @@ export function validateCreateVariableExpenseInput(
   const dateError = validateIsoDateField(input.expenseDate);
   if (dateError) fieldErrors.expenseDate = dateError;
 
+  const notesError = validateNotes(input.notes);
+  if (notesError) fieldErrors.notes = notesError;
+
   throwIfErrors(fieldErrors);
 }
 
@@ -84,7 +102,8 @@ export function validateUpdateExpenseInput(input: UpdateExpenseInput): void {
     input.title !== undefined ||
     input.amountCents !== undefined ||
     input.categoryId !== undefined ||
-    input.expenseDate !== undefined;
+    input.expenseDate !== undefined ||
+    input.notes !== undefined;
 
   if (!hasAnyField) {
     fieldErrors.form = "Informe ao menos um campo para atualizar.";
@@ -107,6 +126,11 @@ export function validateUpdateExpenseInput(input: UpdateExpenseInput): void {
   if (input.expenseDate !== undefined) {
     const dateError = validateIsoDateField(input.expenseDate);
     if (dateError) fieldErrors.expenseDate = dateError;
+  }
+
+  if (input.notes !== undefined) {
+    const notesError = validateNotes(input.notes);
+    if (notesError) fieldErrors.notes = notesError;
   }
 
   throwIfErrors(fieldErrors);

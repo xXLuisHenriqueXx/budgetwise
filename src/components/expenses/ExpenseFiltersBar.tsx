@@ -5,18 +5,25 @@ import { Chip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { EXPENSE_TYPE } from "@/domain/constants/expense";
 import type { Category } from "@/domain/entities";
+import type { ExpensePeriodFilter, ExpenseSortBy } from "@/domain/types";
 import type { ExpenseTypeFilter } from "@/hooks/useExpenseFilters";
-import { COLORS, getCategoryColor } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
+import { getCategoryColor } from "@/theme/tokens";
 
 export interface ExpenseFiltersBarProps {
   search: string;
   type: ExpenseTypeFilter;
   categoryId: string | null;
+  period: ExpensePeriodFilter;
+  sortBy: ExpenseSortBy;
+  isCurrentMonth: boolean;
   categories: Category[];
   hasActiveFilters: boolean;
   onSearchChange: (value: string) => void;
   onTypeChange: (type: ExpenseTypeFilter) => void;
   onCategoryChange: (categoryId: string | null) => void;
+  onPeriodChange: (period: ExpensePeriodFilter) => void;
+  onSortByChange: (sortBy: ExpenseSortBy) => void;
   onResetFilters: () => void;
 }
 
@@ -26,22 +33,44 @@ const TYPE_OPTIONS: readonly { value: ExpenseTypeFilter; label: string }[] = [
   { value: EXPENSE_TYPE.VARIABLE, label: "Variáveis" },
 ];
 
+const PERIOD_OPTIONS: readonly { value: ExpensePeriodFilter; label: string }[] =
+  [
+    { value: "FULL_MONTH", label: "Mês todo" },
+    { value: "LAST_7_DAYS", label: "7 dias" },
+    { value: "TODAY", label: "Hoje" },
+  ];
+
+const SORT_OPTIONS: readonly { value: ExpenseSortBy; label: string }[] = [
+  { value: "DATE_DESC", label: "Mais recentes" },
+  { value: "AMOUNT_DESC", label: "Maior valor" },
+];
+
 export function ExpenseFiltersBar({
   search,
   type,
   categoryId,
+  period,
+  sortBy,
+  isCurrentMonth,
   categories,
   hasActiveFilters,
   onSearchChange,
   onTypeChange,
   onCategoryChange,
+  onPeriodChange,
+  onSortByChange,
   onResetFilters,
 }: ExpenseFiltersBarProps) {
+  const { theme } = usePreferences();
+
   return (
     <View className="gap-y-3">
       <View className="flex-row items-center justify-between">
-        <Text className="text-base font-semibold text-foreground">
-          Filtrar gastos
+        <Text
+          className="text-base font-semibold"
+          style={{ color: theme.foreground }}
+        >
+          Filtrar e ordenar
         </Text>
 
         {hasActiveFilters ? (
@@ -49,9 +78,12 @@ export function ExpenseFiltersBar({
             onPress={onResetFilters}
             accessibilityRole="button"
             accessibilityLabel="Limpar todos os filtros"
-            className="min-h-11 items-center justify-center rounded-full px-3 active:bg-foreground/10"
+            className="min-h-11 items-center justify-center rounded-full px-3 active:opacity-75"
           >
-            <Text className="text-xs font-semibold text-primary">
+            <Text
+              className="text-xs font-semibold"
+              style={{ color: theme.primary }}
+            >
               Limpar filtros
             </Text>
           </Pressable>
@@ -61,13 +93,13 @@ export function ExpenseFiltersBar({
       <Input
         value={search}
         onChangeText={onSearchChange}
-        placeholder="Buscar por título..."
-        accessibilityLabel="Buscar gastos por título"
+        placeholder="Buscar por título ou observação..."
+        accessibilityLabel="Buscar gastos por título ou observação"
         returnKeyType="search"
         leftAdornment={
           <SearchNormal1
             size={18}
-            color={COLORS.mutedForeground}
+            color={theme.mutedForeground}
             variant="Linear"
           />
         }
@@ -81,7 +113,7 @@ export function ExpenseFiltersBar({
             >
               <CloseCircle
                 size={18}
-                color={COLORS.mutedForeground}
+                color={theme.mutedForeground}
                 variant="Bold"
               />
             </Pressable>
@@ -96,6 +128,32 @@ export function ExpenseFiltersBar({
             label={option.label}
             selected={type === option.value}
             onPress={() => onTypeChange(option.value)}
+            className="flex-1"
+          />
+        ))}
+      </View>
+
+      {isCurrentMonth ? (
+        <View className="flex-row gap-x-2">
+          {PERIOD_OPTIONS.map((option) => (
+            <Chip
+              key={option.value}
+              label={option.label}
+              selected={period === option.value}
+              onPress={() => onPeriodChange(option.value)}
+              className="flex-1"
+            />
+          ))}
+        </View>
+      ) : null}
+
+      <View className="flex-row gap-x-2">
+        {SORT_OPTIONS.map((option) => (
+          <Chip
+            key={option.value}
+            label={option.label}
+            selected={sortBy === option.value}
+            onPress={() => onSortByChange(option.value)}
             className="flex-1"
           />
         ))}

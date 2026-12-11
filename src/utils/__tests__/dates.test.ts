@@ -1,12 +1,17 @@
+import { CATEGORY_TYPE, EXPENSE_TYPE } from "@/domain/constants/expense";
+import type { ExpenseWithCategory } from "@/domain/entities";
 import {
   buildOccurrenceDateForMonth,
   formatDisplayDate,
+  formatExpenseSectionDate,
   formatMonthLabel,
   getCurrentYearMonth,
   getMonthDateRange,
   getNextYearMonth,
   getPreviousYearMonth,
+  getSubPeriodRangeWithinMonth,
   getTodayIsoDate,
+  groupExpensesByDate,
   isValidIsoDate,
 } from "@/utils/dates";
 
@@ -145,6 +150,103 @@ describe("dates utils", () => {
       expect(() => buildOccurrenceDateForMonth("2026-01-15", "2026-13")).toThrow(
         RangeError,
       );
+    });
+  });
+
+  describe("formatExpenseSectionDate", () => {
+    it("formats Hoje, Ontem (including month/year rollover), DD/MM and DD/MM/YYYY", () => {
+      expect(formatExpenseSectionDate("2026-08-15", "2026-08-15")).toBe("Hoje");
+      expect(formatExpenseSectionDate("2026-08-14", "2026-08-15")).toBe(
+        "Ontem",
+      );
+      expect(formatExpenseSectionDate("2025-12-31", "2026-01-01")).toBe(
+        "Ontem",
+      );
+      expect(formatExpenseSectionDate("2026-08-08", "2026-08-15")).toBe(
+        "08/08",
+      );
+      expect(formatExpenseSectionDate("2025-12-20", "2026-01-05")).toBe(
+        "20/12/2025",
+      );
+    });
+  });
+
+  describe("getSubPeriodRangeWithinMonth", () => {
+    it("clamps TODAY and LAST_7_DAYS strictly within the selected month", () => {
+      expect(
+        getSubPeriodRangeWithinMonth("2026-08", "FULL_MONTH", "2026-08-03"),
+      ).toEqual({
+        startDate: "2026-08-01",
+        endDateExclusive: "2026-09-01",
+      });
+
+      expect(
+        getSubPeriodRangeWithinMonth("2026-08", "TODAY", "2026-08-03"),
+      ).toEqual({
+        startDate: "2026-08-03",
+        endDateExclusive: "2026-08-04",
+      });
+
+      // On day 3 of August, LAST_7_DAYS must NOT leak back into July
+      expect(
+        getSubPeriodRangeWithinMonth("2026-08", "LAST_7_DAYS", "2026-08-03"),
+      ).toEqual({
+        startDate: "2026-08-01",
+        endDateExclusive: "2026-08-04",
+      });
+
+      expect(
+        getSubPeriodRangeWithinMonth("2026-08", "LAST_7_DAYS", "2026-08-20"),
+      ).toEqual({
+        startDate: "2026-08-14",
+        endDateExclusive: "2026-08-21",
+      });
+    });
+  });
+
+  describe("groupExpensesByDate", () => {
+    it("groups expenses by date preserving order and summing integer subtotals", () => {
+      const makeExpense = (
+        id: string,
+        expenseDate: string,
+        amountCents: number,
+      ): ExpenseWithCategory => ({
+        id,
+        type: EXPENSE_TYPE.VARIABLE,
+        title: `Gasto ${id}`,
+        amountCents,
+        categoryId: "cat_lazer",
+        categoryName: "Lazer",
+        categoryType: CATEGORY_TYPE.VARIABLE,
+        expenseDate,
+        billingMonth: null,
+        fixedExpenseId: null,
+        notes: null,
+        createdAt: `${expenseDate}T10:00:00.000Z`,
+        updatedAt: `${expenseDate}T10:00:00.000Z`,
+      });
+
+      const sections = groupExpensesByDate(
+        [
+          makeExpense("1", "2026-08-15", 1999),
+          makeExpense("2", "2026-08-15", 1),
+          makeExpense("3", "2026-08-14", 4500),
+        ],
+        "2026-08-15",
+      );
+
+      expect(sections).toHaveLength(2);
+      expect(sections[0]).toMatchObject({
+        date: "2026-08-15",
+        title: "Hoje",
+        subtotalCents: 2000,
+      });
+      expect(sections[0].data).toHaveLength(2);
+      expect(sections[1]).toMatchObject({
+        date: "2026-08-14",
+        title: "Ontem",
+        subtotalCents: 4500,
+      });
     });
   });
 });

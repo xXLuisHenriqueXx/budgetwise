@@ -15,6 +15,7 @@ import {
   createVariableExpense,
   deleteExpense,
   getExpenseById,
+  getFrequentVariableExpenses,
   getMonthlyExpenses,
   getMonthlySummary,
   updateExpense,
@@ -307,6 +308,115 @@ describe("expenses and catalog services", () => {
         { type: EXPENSE_TYPE.FIXED, totalCents: 5000, percentage: 25 },
         { type: EXPENSE_TYPE.VARIABLE, totalCents: 15000, percentage: 75 },
       ]);
+    });
+  });
+
+  describe("notes, period, sortBy, frequent shortcuts and daily average", () => {
+    it("persists notes, searches inside notes case-insensitively, and rejects notes > 200 chars", async () => {
+      await createVariableExpense(
+        {
+          title: "Farmácia",
+          amountCents: 6500,
+          categoryId: CATEGORY_IDS.ALIMENTACAO,
+          expenseDate: "2026-08-15",
+          notes: "Vitamina D e protetor solar",
+        },
+        handle.db,
+      );
+
+      await expect(
+        createVariableExpense(
+          {
+            title: "Nota longa",
+            amountCents: 1000,
+            categoryId: CATEGORY_IDS.LAZER,
+            expenseDate: "2026-08-15",
+            notes: "a".repeat(201),
+          },
+          handle.db,
+        ),
+      ).rejects.toThrow(ValidationError);
+
+      const matchedByNote = await getMonthlyExpenses(
+        "2026-08",
+        { search: "vitamina" },
+        handle.db,
+        "2026-08-15",
+      );
+      expect(matchedByNote).toHaveLength(1);
+      expect(matchedByNote[0].title).toBe("Farmácia");
+      expect(matchedByNote[0].notes).toBe("Vitamina D e protetor solar");
+    });
+
+    it("supports period sub-ranges, AMOUNT_DESC sorting, frequent variable shortcuts, and dailyAverageCents", async () => {
+      await createVariableExpense(
+        {
+          title: "café",
+          amountCents: 800,
+          categoryId: CATEGORY_IDS.ALIMENTACAO,
+          expenseDate: "2026-08-02",
+        },
+        handle.db,
+      );
+      await createVariableExpense(
+        {
+          title: "Café",
+          amountCents: 1200,
+          categoryId: CATEGORY_IDS.ALIMENTACAO,
+          expenseDate: "2026-08-15",
+        },
+        handle.db,
+      );
+      await createVariableExpense(
+        {
+          title: "Mercado Grande",
+          amountCents: 28000,
+          categoryId: CATEGORY_IDS.SUPERMERCADO,
+          expenseDate: "2026-08-10",
+        },
+        handle.db,
+      );
+
+      const sortedByAmount = await getMonthlyExpenses(
+        "2026-08",
+        { sortBy: "AMOUNT_DESC" },
+        handle.db,
+        "2026-08-15",
+      );
+      expect(sortedByAmount.map((e) => e.amountCents)).toEqual([
+        28000, 1200, 800,
+      ]);
+
+      const todayOnly = await getMonthlyExpenses(
+        "2026-08",
+        { period: "TODAY" },
+        handle.db,
+        "2026-08-15",
+      );
+      expect(todayOnly).toHaveLength(1);
+      expect(todayOnly[0].expenseDate).toBe("2026-08-15");
+
+      const frequent = await getFrequentVariableExpenses(6, handle.db);
+      expect(frequent[0]).toMatchObject({
+        title: "Café",
+        categoryId: CATEGORY_IDS.ALIMENTACAO,
+        count: 2,
+        lastAmountCents: 1200,
+      });
+
+      const summaryCurrent = await getMonthlySummary(
+        "2026-08",
+        handle.db,
+        "2026-08-15",
+      );
+      expect(summaryCurrent.dailyAverageCents).toBe(2000);
+
+      const summaryFuture = await getMonthlySummary(
+        "2026-09",
+        handle.db,
+        "2026-08-15",
+      );
+      expect(summaryFuture.dailyAverageCents).toBeNull();
     });
   });
 

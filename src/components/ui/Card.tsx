@@ -2,16 +2,20 @@ import * as React from "react";
 import { View, type ViewProps } from "react-native";
 
 import { cn } from "@/lib/utils";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 const Card = React.forwardRef<React.ComponentRef<typeof View>, ViewProps>(
-  ({ className, ...props }, ref) => {
+  ({ className, style, ...props }, ref) => {
+    const { theme } = usePreferences();
+
     return (
       <View
         ref={ref}
-        className={cn(
-          "relative rounded-3xl border border-foreground/10 bg-card p-5",
-          className,
-        )}
+        className={cn("relative rounded-3xl border p-5", className)}
+        style={[
+          { backgroundColor: theme.surface, borderColor: theme.border },
+          style,
+        ]}
         {...props}
       />
     );

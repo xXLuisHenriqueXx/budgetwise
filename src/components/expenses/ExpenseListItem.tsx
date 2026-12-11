@@ -1,13 +1,13 @@
-import { Copy } from "iconsax-react-nativejs";
+import { Copy, NoteText } from "iconsax-react-nativejs";
 import { Pressable, Text, View } from "react-native";
 
 import { EXPENSE_TYPE } from "@/domain/constants/expense";
 import type { ExpenseWithCategory } from "@/domain/entities";
+import { usePreferences } from "@/providers/PreferencesProvider";
 import {
-  COLORS,
-  EXPENSE_TYPE_COLORS,
   EXPENSE_TYPE_LABELS,
   getCategoryColor,
+  getExpenseTypeColor,
 } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import { formatDisplayDate } from "@/utils/dates";
@@ -23,16 +23,23 @@ export function ExpenseListItem({
   onPress,
   onDuplicate,
 }: ExpenseListItemProps) {
+  const { theme, maskCurrency } = usePreferences();
   const categoryColor = getCategoryColor(expense.categoryId);
-  const typeColor = EXPENSE_TYPE_COLORS[expense.type];
+  const typeColor = getExpenseTypeColor(expense.type, theme);
   const typeLabel = EXPENSE_TYPE_LABELS[expense.type];
-  const formattedAmount = formatCurrency(expense.amountCents);
+  const formattedAmount = maskCurrency(formatCurrency(expense.amountCents));
   const formattedDate = formatDisplayDate(expense.expenseDate);
   const canDuplicate =
     expense.type === EXPENSE_TYPE.VARIABLE && Boolean(onDuplicate);
 
   return (
-    <View className="flex-row items-center rounded-2xl border border-foreground/10 bg-card">
+    <View
+      className="flex-row items-center rounded-2xl border"
+      style={{
+        backgroundColor: theme.surface,
+        borderColor: theme.border,
+      }}
+    >
       <Pressable
         onPress={() => onPress(expense)}
         accessibilityRole="button"
@@ -48,19 +55,23 @@ export function ExpenseListItem({
           <View className="flex-1 gap-y-1">
             <Text
               numberOfLines={1}
-              className="text-base font-semibold text-foreground"
+              className="text-base font-semibold"
+              style={{ color: theme.foreground }}
             >
               {expense.title}
             </Text>
 
             <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-              <Text className="text-xs text-foreground/70">
+              <Text
+                className="text-xs"
+                style={{ color: theme.mutedForeground }}
+              >
                 {expense.categoryName}
               </Text>
 
               <View
                 className="rounded-full px-2 py-0.5"
-                style={{ backgroundColor: `${typeColor}26` }}
+                style={{ backgroundColor: `${typeColor}24` }}
               >
                 <Text
                   className="text-[11px] font-semibold"
@@ -70,14 +81,36 @@ export function ExpenseListItem({
                 </Text>
               </View>
             </View>
+
+            {expense.notes ? (
+              <View className="flex-row items-center gap-x-1 pt-0.5">
+                <NoteText
+                  size={13}
+                  color={theme.mutedForeground}
+                  variant="Linear"
+                />
+                <Text
+                  numberOfLines={1}
+                  className="flex-1 text-xs"
+                  style={{ color: theme.mutedForeground }}
+                >
+                  {expense.notes}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
         <View className="items-end gap-y-1">
-          <Text className="text-base font-bold text-foreground">
+          <Text
+            className="text-base font-bold"
+            style={{ color: theme.foreground }}
+          >
             {formattedAmount}
           </Text>
-          <Text className="text-xs text-foreground/60">{formattedDate}</Text>
+          <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+            {formattedDate}
+          </Text>
         </View>
       </Pressable>
 
@@ -86,9 +119,13 @@ export function ExpenseListItem({
           onPress={() => onDuplicate(expense)}
           accessibilityRole="button"
           accessibilityLabel="Duplicar gasto"
-          className="mr-2 h-11 w-11 items-center justify-center rounded-xl border border-foreground/10 bg-background/50 active:opacity-75"
+          className="mr-2 h-11 w-11 items-center justify-center rounded-xl border active:opacity-75"
+          style={{
+            backgroundColor: theme.background,
+            borderColor: theme.border,
+          }}
         >
-          <Copy size={18} color={COLORS.mutedForeground} variant="Linear" />
+          <Copy size={18} color={theme.mutedForeground} variant="Linear" />
         </Pressable>
       ) : null}
     </View>

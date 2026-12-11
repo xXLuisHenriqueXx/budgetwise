@@ -47,6 +47,7 @@ export interface Expense {
   expenseDate: IsoDateString;
   billingMonth: YearMonth | null;
   fixedExpenseId: string | null;
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
 }

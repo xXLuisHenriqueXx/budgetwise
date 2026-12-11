@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, ConfirmDialog } from "@/components/ui";
 import type { YearMonth } from "@/domain/types";
 import { useBackup } from "@/hooks";
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
 import { formatMonthLabel, getCurrentYearMonth } from "@/utils/dates";
 
 const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -23,6 +23,7 @@ export default function BackupScreen() {
       : getCurrentYearMonth();
 
   const monthLabel = formatMonthLabel(yearMonth);
+  const { theme, reloadPreferences } = usePreferences();
 
   const {
     isExportingJson,
@@ -39,30 +40,52 @@ export default function BackupScreen() {
     confirmRestore,
   } = useBackup();
 
+  const handleConfirmRestore = async () => {
+    await confirmRestore();
+    await reloadPreferences();
+  };
+
   const isAnyBusy =
     isExportingJson || isExportingCsv || isPickingFile || isRestoring;
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: theme.background }}
+      edges={["bottom"]}
+    >
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
       >
         <View className="gap-y-1">
-          <Text className="text-lg font-bold text-foreground">
+          <Text
+            className="text-lg font-bold"
+            style={{ color: theme.foreground }}
+          >
             Seus dados 100% offline
           </Text>
-          <Text className="text-sm leading-5 text-foreground/70">
+          <Text
+            className="text-sm leading-5"
+            style={{ color: theme.mutedForeground }}
+          >
             Exporte cópias de segurança em JSON, gere relatórios mensais em CSV
             compatíveis com Excel ou restaure um backup salvo no aparelho.
           </Text>
         </View>
 
         {statusMessage ? (
-          <Card className="border-success/40 bg-success/10 py-3.5">
+          <Card
+            style={{
+              backgroundColor: theme.successSoft,
+              borderColor: theme.success,
+            }}
+            className="py-3.5"
+          >
             <Text
               accessibilityLiveRegion="polite"
-              className="text-sm font-medium text-success"
+              className="text-sm font-medium"
+              style={{ color: theme.success }}
             >
               {statusMessage}
             </Text>
@@ -70,10 +93,17 @@ export default function BackupScreen() {
         ) : null}
 
         {errorMessage ? (
-          <Card className="border-error/40 bg-error/10 py-3.5">
+          <Card
+            style={{
+              backgroundColor: theme.errorSoft,
+              borderColor: theme.error,
+            }}
+            className="py-3.5"
+          >
             <Text
               accessibilityRole="alert"
-              className="text-sm font-medium text-error"
+              className="text-sm font-medium"
+              style={{ color: theme.error }}
             >
               {errorMessage}
             </Text>
@@ -82,18 +112,20 @@ export default function BackupScreen() {
 
         <Card className="gap-y-3">
           <View className="flex-row items-center gap-x-2.5">
-            <DocumentDownload
-              size={22}
-              color={COLORS.primary}
-              variant="Bulk"
-            />
-            <Text className="text-base font-semibold text-foreground">
+            <DocumentDownload size={22} color={theme.primary} variant="Bulk" />
+            <Text
+              className="text-base font-semibold"
+              style={{ color: theme.foreground }}
+            >
               Backup completo (.json)
             </Text>
           </View>
-          <Text className="text-sm leading-5 text-foreground/70">
+          <Text
+            className="text-sm leading-5"
+            style={{ color: theme.mutedForeground }}
+          >
             Exporta todas as categorias, serviços, planos, gastos fixos,
-            histórico mensal e exclusões em um único arquivo JSON versionado.
+            histórico mensal, observações e preferências em JSON versionado.
           </Text>
           <Button
             label="Exportar backup (.json)"
@@ -105,14 +137,25 @@ export default function BackupScreen() {
 
         <Card className="gap-y-3">
           <View className="flex-row items-center gap-x-2.5">
-            <ExportSquare size={22} color={COLORS.success} variant="Bulk" />
-            <Text className="text-base font-semibold text-foreground">
+            <ExportSquare size={22} color={theme.success} variant="Bulk" />
+            <Text
+              className="text-base font-semibold"
+              style={{ color: theme.foreground }}
+            >
               Relatório mensal (.csv)
             </Text>
           </View>
-          <Text className="text-sm leading-5 text-foreground/70">
+          <Text
+            className="text-sm leading-5"
+            style={{ color: theme.mutedForeground }}
+          >
             Exporta os gastos de{" "}
-            <Text className="font-semibold text-foreground">{monthLabel}</Text>{" "}
+            <Text
+              className="font-semibold"
+              style={{ color: theme.foreground }}
+            >
+              {monthLabel}
+            </Text>{" "}
             em formato CSV (UTF-8 com separador ponto e vírgula) pronto para
             abrir no Excel.
           </Text>
@@ -125,17 +168,23 @@ export default function BackupScreen() {
           />
         </Card>
 
-        <Card className="gap-y-3 border-error/25">
+        <Card className="gap-y-3" style={{ borderColor: theme.error }}>
           <View className="flex-row items-center gap-x-2.5">
-            <DocumentUpload size={22} color={COLORS.error} variant="Bulk" />
-            <Text className="text-base font-semibold text-foreground">
+            <DocumentUpload size={22} color={theme.error} variant="Bulk" />
+            <Text
+              className="text-base font-semibold"
+              style={{ color: theme.foreground }}
+            >
               Restaurar backup (.json)
             </Text>
           </View>
-          <Text className="text-sm leading-5 text-foreground/70">
+          <Text
+            className="text-sm leading-5"
+            style={{ color: theme.mutedForeground }}
+          >
             Substitui todos os dados locais atuais pelos dados de um arquivo de
-            backup válido. A operação é atômica: se o arquivo estiver inválido
-            ou corrompido, nada é alterado.
+            backup válido (v1 ou v2). A operação é atômica: se o arquivo estiver
+            inválido ou corrompido, nada é alterado.
           </Text>
           <Button
             label="Restaurar backup (.json)"
@@ -160,7 +209,7 @@ export default function BackupScreen() {
         destructive
         loading={isRestoring}
         onCancel={cancelPendingRestore}
-        onConfirm={() => void confirmRestore()}
+        onConfirm={() => void handleConfirmRestore()}
       />
     </SafeAreaView>
   );

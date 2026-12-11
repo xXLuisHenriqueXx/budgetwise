@@ -21,6 +21,12 @@ import {
   getMonthlyExpenses,
 } from "@/services/expenses";
 import { createFixedExpense, listFixedExpenses } from "@/services/fixed-expenses";
+import {
+  getAppPreferences,
+  setMonthlyBudgetLimit,
+  setPrivacyMode,
+  setThemePreference,
+} from "@/services/settings/settingsService";
 
 jest.mock("expo-crypto", () => ({
   randomUUID: jest.fn(() => crypto.randomUUID()),
@@ -136,13 +142,18 @@ describe("backup and export service", () => {
   });
 
   describe("full JSON backup and transactional restore", () => {
-    it("exports all 6 tables and restores exact state atomically after mutations", async () => {
+    it("exports all tables including notes and appSettings in v2 and restores atomically", async () => {
+      await setMonthlyBudgetLimit(300000, handle.db);
+      await setPrivacyMode(true, handle.db);
+      await setThemePreference("dark", handle.db);
+
       await createVariableExpense(
         {
           title: "Supermercado original",
           amountCents: 21050,
           categoryId: CATEGORY_IDS.SUPERMERCADO,
           expenseDate: "2026-08-10",
+          notes: "Compras mensais",
         },
         handle.db,
       );
@@ -166,12 +177,17 @@ describe("backup and export service", () => {
       const backupJson = await buildFullBackupJson(handle.db);
       const parsed = validateBackupPayload(backupJson);
       expect(parsed.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
+      expect(parsed.schemaVersion).toBe(2);
       expect(parsed.data.categories).toHaveLength(8);
       expect(parsed.data.fixedExpenses).toHaveLength(1);
       expect(parsed.data.fixedExpenseSkips).toHaveLength(1);
       expect(parsed.data.expenses).toHaveLength(1);
+      expect(parsed.data.expenses[0].notes).toBe("Compras mensais");
+      expect(parsed.data.appSettings).toHaveLength(3);
 
-      // Mutate database with extra record before restoring
+      // Mutate database and preferences before restoring
+      await setMonthlyBudgetLimit(null, handle.db);
+      await setThemePreference("light", handle.db);
       await createVariableExpense(
         {
           title: "Gasto temporário que deve sumir",
@@ -190,9 +206,69 @@ describe("backup and export service", () => {
       const augAfter = await getMonthlyExpenses("2026-08", undefined, handle.db);
       expect(augAfter).toHaveLength(1);
       expect(augAfter[0].title).toBe("Supermercado original");
+      expect(augAfter[0].notes).toBe("Compras mensais");
+
+      const restoredPrefs = await getAppPreferences(handle.db);
+      expect(restoredPrefs).toEqual({
+        monthlyBudgetLimitCents: 300000,
+        privacyMode: true,
+        themePreference: "dark",
+      });
 
       const fixedRulesAfter = await listFixedExpenses(handle.db);
       expect(fixedRulesAfter).toHaveLength(1);
+    });
+
+    it("remains backward-compatible when importing schemaVersion 1 backups without notes or appSettings", async () => {
+      await setThemePreference("light", handle.db);
+      await setMonthlyBudgetLimit(180000, handle.db);
+
+      const v1BackupJson = JSON.stringify({
+        schemaVersion: 1,
+        exportedAt: "2026-08-15T12:00:00.000Z",
+        appVersion: "1.0.0",
+        data: {
+          categories: [
+            {
+              id: CATEGORY_IDS.SUPERMERCADO,
+              name: "Supermercado",
+              type: "VARIABLE",
+              createdAt: "2026-08-01T00:00:00.000Z",
+            },
+          ],
+          services: [],
+          plans: [],
+          fixedExpenses: [],
+          expenses: [
+            {
+              id: "exp_v1",
+              type: "VARIABLE",
+              title: "Compra legada v1",
+              amountCents: 4200,
+              categoryId: CATEGORY_IDS.SUPERMERCADO,
+              expenseDate: "2026-08-10",
+              billingMonth: null,
+              fixedExpenseId: null,
+              createdAt: "2026-08-10T00:00:00.000Z",
+              updatedAt: "2026-08-10T00:00:00.000Z",
+            },
+          ],
+          fixedExpenseSkips: [],
+        },
+      });
+
+      const result = await importFullBackupJson(v1BackupJson, handle.db);
+      expect(result.expensesCount).toBe(1);
+
+      const aug = await getMonthlyExpenses("2026-08", undefined, handle.db);
+      expect(aug).toHaveLength(1);
+      expect(aug[0].title).toBe("Compra legada v1");
+      expect(aug[0].notes).toBeNull();
+
+      // Existing local preferences must be preserved when importing v1 backup
+      const prefs = await getAppPreferences(handle.db);
+      expect(prefs.themePreference).toBe("light");
+      expect(prefs.monthlyBudgetLimitCents).toBe(180000);
     });
 
     it("rolls back completely if restoring fails a foreign key constraint", async () => {
@@ -258,8 +334,10 @@ describe("backup and export service", () => {
 
       const csv = await buildMonthlyExpensesCsv("2026-08", handle.db);
       expect(csv.startsWith("\uFEFF")).toBe(true);
-      expect(csv).toContain("Data;Titulo;Categoria;Tipo;Valor (R$)");
-      expect(csv).toContain('14/08/2026;"Café; Padaria";Alimentação;Variável;R$ 18,50');
+      expect(csv).toContain("Data;Titulo;Categoria;Tipo;Valor (R$);Observacoes");
+      expect(csv).toContain(
+        '14/08/2026;"Café; Padaria";Alimentação;Variável;R$ 18,50;',
+      );
 
       const csvExport = await exportMonthlyExpensesCsv("2026-08", handle.db);
       expect(csvExport.fileName).toBe("budgetwise-2026-08.csv");

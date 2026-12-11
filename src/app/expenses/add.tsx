@@ -21,8 +21,18 @@ import {
 } from "@/components/ui";
 import { EXPENSE_TYPE, type ExpenseType } from "@/domain/constants/expense";
 import type { Plan, Service } from "@/domain/entities";
-import type { IsoDateString, YearMonth } from "@/domain/types";
-import { useCatalog, useCreateExpense } from "@/hooks";
+import type {
+  FrequentVariableExpense,
+  IsoDateString,
+  YearMonth,
+} from "@/domain/types";
+import {
+  useCatalog,
+  useCreateExpense,
+  useFrequentExpenses,
+} from "@/hooks";
+import { usePreferences } from "@/providers/PreferencesProvider";
+import { MAX_NOTES_LENGTH } from "@/services/validation";
 import { getCategoryColor } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import { getCurrentYearMonth, getTodayIsoDate } from "@/utils/dates";
@@ -46,6 +56,7 @@ function resolveInitialDate(yearMonthParam?: string): IsoDateString {
 
 export default function AddExpenseScreen() {
   const router = useRouter();
+  const { theme } = usePreferences();
   const params = useLocalSearchParams<{
     yearMonth?: string;
     mode?: string;
@@ -61,7 +72,8 @@ export default function AddExpenseScreen() {
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   }, [params.amountCents]);
   const initialDate = useMemo(
-    () => (isDuplicated ? getTodayIsoDate() : resolveInitialDate(params.yearMonth)),
+    () =>
+      isDuplicated ? getTodayIsoDate() : resolveInitialDate(params.yearMonth),
     [isDuplicated, params.yearMonth],
   );
   const referenceYearMonth: YearMonth | undefined =
@@ -77,6 +89,8 @@ export default function AddExpenseScreen() {
     error: catalogError,
     loadPlansForService,
   } = useCatalog();
+
+  const { items: frequentExpenses } = useFrequentExpenses(6);
 
   const {
     isSubmitting,
@@ -100,6 +114,10 @@ export default function AddExpenseScreen() {
     params.categoryId ?? "",
   );
   const [expenseDate, setExpenseDate] = useState<IsoDateString>(initialDate);
+  const [notes, setNotes] = useState("");
+  const [appliedShortcutLabel, setAppliedShortcutLabel] = useState<
+    string | null
+  >(null);
 
   // Fixed form state
   const [selectedService, setSelectedService] = useState<Service | null>(null);
@@ -128,7 +146,18 @@ export default function AddExpenseScreen() {
 
   const handleSelectMode = (nextType: ExpenseType) => {
     setExpenseType(nextType);
+    setAppliedShortcutLabel(null);
     resetErrors();
+  };
+
+  const handleApplyFrequentShortcut = (item: FrequentVariableExpense) => {
+    setTitle(item.title);
+    setVariableCategoryId(item.categoryId);
+    setVariableAmountCents(item.lastAmountCents);
+    setAppliedShortcutLabel(item.title);
+    clearFieldError("title");
+    clearFieldError("categoryId");
+    clearFieldError("amountCents");
   };
 
   const handleSelectService = async (service: Service) => {
@@ -181,6 +210,7 @@ export default function AddExpenseScreen() {
         amountCents: variableAmountCents,
         categoryId: variableCategoryId,
         expenseDate,
+        notes: notes.trim().length > 0 ? notes.trim() : null,
       });
       if (ok) {
         router.back();
@@ -208,7 +238,11 @@ export default function AddExpenseScreen() {
 
   if (isLoadingCatalog) {
     return (
-      <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+      <SafeAreaView
+        className="flex-1"
+        style={{ backgroundColor: theme.background }}
+        edges={["bottom"]}
+      >
         <LoadingState message="Carregando categorias e catálogo..." />
       </SafeAreaView>
     );
@@ -216,7 +250,11 @@ export default function AddExpenseScreen() {
 
   if (catalogError) {
     return (
-      <SafeAreaView className="flex-1 bg-background p-4" edges={["bottom"]}>
+      <SafeAreaView
+        className="flex-1 p-4"
+        style={{ backgroundColor: theme.background }}
+        edges={["bottom"]}
+      >
         <ErrorState
           title="Erro ao carregar dados"
           message={catalogError.message}
@@ -228,7 +266,11 @@ export default function AddExpenseScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: theme.background }}
+      edges={["bottom"]}
+    >
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -239,7 +281,10 @@ export default function AddExpenseScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View className="gap-y-2">
-            <Text className="text-sm font-medium text-foreground/75">
+            <Text
+              className="text-sm font-medium"
+              style={{ color: theme.mutedForeground }}
+            >
               Tipo de gasto
             </Text>
             <View className="flex-row gap-x-3">
@@ -259,19 +304,54 @@ export default function AddExpenseScreen() {
           </View>
 
           {isDuplicated ? (
-            <Card className="border-primary/40 bg-primary/10 py-3.5">
-              <Text className="text-sm leading-5 text-foreground">
+            <Card
+              className="py-3.5"
+              style={{
+                backgroundColor: theme.primarySoft,
+                borderColor: theme.primary,
+              }}
+            >
+              <Text
+                className="text-sm leading-5"
+                style={{ color: theme.foreground }}
+              >
                 Gasto duplicado com data de hoje. Revise o título, valor ou
                 categoria e toque em salvar para confirmar.
               </Text>
             </Card>
           ) : null}
 
+          {appliedShortcutLabel ? (
+            <Card
+              className="py-3"
+              style={{
+                backgroundColor: theme.successSoft,
+                borderColor: theme.success,
+              }}
+            >
+              <Text
+                accessibilityLiveRegion="polite"
+                className="text-xs font-medium"
+                style={{ color: theme.success }}
+              >
+                Preenchido com atalho &ldquo;{appliedShortcutLabel}&rdquo;.
+                Ajuste se necessário e salve.
+              </Text>
+            </Card>
+          ) : null}
+
           {submitError ? (
-            <Card className="border-error/40 bg-error/10 py-3.5">
+            <Card
+              className="py-3.5"
+              style={{
+                backgroundColor: theme.errorSoft,
+                borderColor: theme.error,
+              }}
+            >
               <Text
                 accessibilityRole="alert"
-                className="text-sm font-medium text-error"
+                className="text-sm font-medium"
+                style={{ color: theme.error }}
               >
                 {submitError}
               </Text>
@@ -280,6 +360,35 @@ export default function AddExpenseScreen() {
 
           {expenseType === EXPENSE_TYPE.VARIABLE ? (
             <Card className="gap-y-5">
+              {frequentExpenses.length > 0 ? (
+                <View className="gap-y-2">
+                  <Text
+                    className="text-sm font-medium"
+                    style={{ color: theme.foreground }}
+                  >
+                    Mais usados
+                  </Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8 }}
+                  >
+                    {frequentExpenses.map((item) => (
+                      <Chip
+                        key={`${item.categoryId}-${item.title}`}
+                        label={`${item.title} · ${formatCurrency(item.lastAmountCents)}`}
+                        dotColor={getCategoryColor(item.categoryId)}
+                        selected={
+                          appliedShortcutLabel === item.title &&
+                          variableCategoryId === item.categoryId
+                        }
+                        onPress={() => handleApplyFrequentShortcut(item)}
+                      />
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : null}
+
               <Input
                 label="Título"
                 value={title}
@@ -299,11 +408,15 @@ export default function AddExpenseScreen() {
                   setVariableAmountCents(cents);
                   clearFieldError("amountCents");
                 }}
+                enableCalculator
                 error={fieldErrors.amountCents}
               />
 
               <View className="gap-y-2">
-                <Text className="text-sm font-medium text-foreground">
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: theme.foreground }}
+                >
                   Categoria
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -323,7 +436,8 @@ export default function AddExpenseScreen() {
                 {fieldErrors.categoryId ? (
                   <Text
                     accessibilityLiveRegion="polite"
-                    className="text-xs font-medium text-error"
+                    className="text-xs font-medium"
+                    style={{ color: theme.error }}
                   >
                     {fieldErrors.categoryId}
                   </Text>
@@ -339,11 +453,29 @@ export default function AddExpenseScreen() {
                 }}
                 error={fieldErrors.expenseDate}
               />
+
+              <Input
+                label="Observação (opcional)"
+                value={notes}
+                onChangeText={(val) => {
+                  setNotes(val);
+                  clearFieldError("notes");
+                }}
+                placeholder="Ex.: Compras para o churrasco, dividido em 2"
+                maxLength={MAX_NOTES_LENGTH}
+                multiline
+                numberOfLines={2}
+                helperText={`${notes.length}/${MAX_NOTES_LENGTH}`}
+                error={fieldErrors.notes}
+              />
             </Card>
           ) : (
             <Card className="gap-y-5">
               <View className="gap-y-2">
-                <Text className="text-sm font-medium text-foreground">
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: theme.foreground }}
+                >
                   Serviço
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -359,7 +491,8 @@ export default function AddExpenseScreen() {
                 {fieldErrors.serviceId ? (
                   <Text
                     accessibilityLiveRegion="polite"
-                    className="text-xs font-medium text-error"
+                    className="text-xs font-medium"
+                    style={{ color: theme.error }}
                   >
                     {fieldErrors.serviceId}
                   </Text>
@@ -369,13 +502,19 @@ export default function AddExpenseScreen() {
               {selectedService && !selectedService.isCustom ? (
                 <>
                   <View className="gap-y-2">
-                    <Text className="text-sm font-medium text-foreground">
+                    <Text
+                      className="text-sm font-medium"
+                      style={{ color: theme.foreground }}
+                    >
                       Plano
                     </Text>
                     {isLoadingPlans ? (
                       <LoadingState message="Carregando planos..." />
                     ) : plansError ? (
-                      <Text className="text-xs font-medium text-error">
+                      <Text
+                        className="text-xs font-medium"
+                        style={{ color: theme.error }}
+                      >
                         {plansError}
                       </Text>
                     ) : (
@@ -393,7 +532,8 @@ export default function AddExpenseScreen() {
                     {fieldErrors.planId ? (
                       <Text
                         accessibilityLiveRegion="polite"
-                        className="text-xs font-medium text-error"
+                        className="text-xs font-medium"
+                        style={{ color: theme.error }}
                       >
                         {fieldErrors.planId}
                       </Text>
@@ -401,11 +541,23 @@ export default function AddExpenseScreen() {
                   </View>
 
                   <View className="gap-y-1.5">
-                    <Text className="text-sm font-medium text-foreground">
+                    <Text
+                      className="text-sm font-medium"
+                      style={{ color: theme.foreground }}
+                    >
                       Categoria
                     </Text>
-                    <View className="min-h-12 justify-center rounded-2xl border border-foreground/10 bg-background/60 px-3.5">
-                      <Text className="text-sm font-medium text-foreground/80">
+                    <View
+                      className="min-h-12 justify-center rounded-2xl border px-3.5"
+                      style={{
+                        backgroundColor: theme.background,
+                        borderColor: theme.border,
+                      }}
+                    >
+                      <Text
+                        className="text-sm font-medium"
+                        style={{ color: theme.mutedForeground }}
+                      >
                         {selectedServiceCategoryName} (automática do catálogo)
                       </Text>
                     </View>
@@ -427,7 +579,10 @@ export default function AddExpenseScreen() {
                   />
 
                   <View className="gap-y-2">
-                    <Text className="text-sm font-medium text-foreground">
+                    <Text
+                      className="text-sm font-medium"
+                      style={{ color: theme.foreground }}
+                    >
                       Categoria
                     </Text>
                     <View className="flex-row flex-wrap gap-2">
@@ -447,7 +602,8 @@ export default function AddExpenseScreen() {
                     {fieldErrors.categoryId ? (
                       <Text
                         accessibilityLiveRegion="polite"
-                        className="text-xs font-medium text-error"
+                        className="text-xs font-medium"
+                        style={{ color: theme.error }}
                       >
                         {fieldErrors.categoryId}
                       </Text>
@@ -463,6 +619,7 @@ export default function AddExpenseScreen() {
                   setFixedAmountCents(cents);
                   clearFieldError("amountCents");
                 }}
+                enableCalculator
                 helperText="Valor sugerido pelo plano pode ser ajustado manualmente"
                 error={fieldErrors.amountCents}
               />

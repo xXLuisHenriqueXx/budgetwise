@@ -105,6 +105,7 @@ async function materializeOccurrenceIfNeeded(
     expenseDate: buildOccurrenceDateForMonth(rule.startDate, yearMonth),
     billingMonth: yearMonth,
     fixedExpenseId: rule.id,
+    notes: null,
     createdAt: now,
     updatedAt: now,
   };

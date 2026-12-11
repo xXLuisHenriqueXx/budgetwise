@@ -1,7 +1,20 @@
 import { useRouter, type Href } from "expo-router";
-import { Add, DocumentDownload, Receipt21, Repeat } from "iconsax-react-nativejs";
+import {
+  Add,
+  Eye,
+  EyeSlash,
+  Receipt21,
+  Repeat,
+  Setting2,
+} from "iconsax-react-nativejs";
 import { useCallback, useMemo } from "react";
-import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import {
+  Pressable,
+  RefreshControl,
+  SectionList,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CategoryBreakdownChart } from "@/components/charts/CategoryBreakdownChart";
@@ -23,10 +36,18 @@ import {
   useExpenses,
   useMonth,
 } from "@/hooks";
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
+import { formatCurrency } from "@/utils/currency";
+import {
+  getTodayIsoDate,
+  groupExpensesByDate,
+  type ExpenseDateSection,
+} from "@/utils/dates";
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const { theme, isPrivacyMode, togglePrivacyMode, maskCurrency } =
+    usePreferences();
 
   const {
     yearMonth,
@@ -41,11 +62,16 @@ export default function DashboardScreen() {
     search,
     type,
     categoryId,
+    period,
+    sortBy,
     filters,
     hasActiveFilters,
     setSearch,
     setType,
     setCategoryId,
+    setPeriod,
+    setSortBy,
+    resetPeriod,
     resetFilters,
   } = useExpenseFilters();
 
@@ -55,6 +81,21 @@ export default function DashboardScreen() {
     filters,
   );
 
+  const handlePreviousMonth = useCallback(() => {
+    resetPeriod();
+    goToPreviousMonth();
+  }, [goToPreviousMonth, resetPeriod]);
+
+  const handleNextMonth = useCallback(() => {
+    resetPeriod();
+    goToNextMonth();
+  }, [goToNextMonth, resetPeriod]);
+
+  const handleCurrentMonth = useCallback(() => {
+    resetPeriod();
+    goToCurrentMonth();
+  }, [goToCurrentMonth, resetPeriod]);
+
   const handleOpenAddExpense = useCallback(() => {
     router.push(`/expenses/add?yearMonth=${yearMonth}` as Href);
   }, [router, yearMonth]);
@@ -63,8 +104,8 @@ export default function DashboardScreen() {
     router.push("/fixed-expenses" as Href);
   }, [router]);
 
-  const handleOpenBackup = useCallback(() => {
-    router.push(`/backup?yearMonth=${yearMonth}` as Href);
+  const handleOpenSettings = useCallback(() => {
+    router.push(`/settings?yearMonth=${yearMonth}` as Href);
   }, [router, yearMonth]);
 
   const handleOpenExpenseDetail = useCallback(
@@ -90,45 +131,106 @@ export default function DashboardScreen() {
     [router],
   );
 
+  const todayIsoDate = getTodayIsoDate();
+
+  const sections = useMemo<ExpenseDateSection[]>(() => {
+    if (expenses.length === 0) {
+      return [];
+    }
+
+    if (sortBy === "AMOUNT_DESC") {
+      const subtotalCents = expenses.reduce(
+        (acc, item) => acc + item.amountCents,
+        0,
+      );
+      return [
+        {
+          date: "AMOUNT_DESC",
+          title: "Maior valor",
+          subtotalCents,
+          data: expenses,
+        },
+      ];
+    }
+
+    return groupExpensesByDate(expenses, todayIsoDate);
+  }, [expenses, sortBy, todayIsoDate]);
+
   const monthHasAnyExpenses = (summary?.totalCents ?? 0) > 0;
 
   const listHeader = useMemo(
     () => (
-      <View className="gap-y-5 pb-4">
-        <View className="flex-row items-center justify-between gap-x-3 pt-2">
+      <View className="gap-y-5 pb-3">
+        <View className="flex-row items-center justify-between gap-x-2 pt-2">
           <View className="flex-1 gap-y-0.5">
-            <Text className="text-2xl font-bold text-foreground">
+            <Text
+              className="text-2xl font-bold"
+              style={{ color: theme.foreground }}
+            >
               BudgetWise
             </Text>
-            <Text className="text-xs text-foreground/65">
+            <Text
+              className="text-xs"
+              style={{ color: theme.mutedForeground }}
+            >
               Organização financeira mensal offline
             </Text>
           </View>
 
           <View className="flex-row items-center gap-x-2">
             <Pressable
-              onPress={handleOpenBackup}
+              onPress={() => void togglePrivacyMode()}
               accessibilityRole="button"
-              accessibilityLabel="Abrir backup e exportação"
-              className="h-11 w-11 items-center justify-center rounded-2xl border border-foreground/15 bg-card active:opacity-80"
+              accessibilityLabel={
+                isPrivacyMode
+                  ? "Desativar modo privacidade"
+                  : "Ativar modo privacidade"
+              }
+              className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-80"
+              style={{
+                backgroundColor: isPrivacyMode
+                  ? theme.primarySoft
+                  : theme.surface,
+                borderColor: isPrivacyMode ? theme.primary : theme.border,
+              }}
             >
-              <DocumentDownload
-                size={18}
-                color={COLORS.foreground}
-                variant="Linear"
-              />
+              {isPrivacyMode ? (
+                <EyeSlash size={18} color={theme.primary} variant="Bold" />
+              ) : (
+                <Eye size={18} color={theme.foreground} variant="Linear" />
+              )}
             </Pressable>
 
             <Pressable
               onPress={handleOpenFixedExpenses}
               accessibilityRole="button"
               accessibilityLabel="Gerenciar gastos fixos"
-              className="min-h-11 flex-row items-center gap-x-2 rounded-2xl border border-foreground/15 bg-card px-3.5 py-2 active:opacity-80"
+              className="min-h-11 flex-row items-center gap-x-1.5 rounded-2xl border px-3 py-2 active:opacity-80"
+              style={{
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              }}
             >
-              <Repeat size={18} color={COLORS.primary} variant="Linear" />
-              <Text className="text-sm font-semibold text-foreground">
+              <Repeat size={17} color={theme.primary} variant="Linear" />
+              <Text
+                className="text-sm font-semibold"
+                style={{ color: theme.foreground }}
+              >
                 Fixos
               </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenSettings}
+              accessibilityRole="button"
+              accessibilityLabel="Preferências e backup"
+              className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-80"
+              style={{
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              }}
+            >
+              <Setting2 size={18} color={theme.foreground} variant="Linear" />
             </Pressable>
           </View>
         </View>
@@ -136,9 +238,9 @@ export default function DashboardScreen() {
         <MonthSelector
           monthLabel={monthLabel}
           isCurrentMonth={isCurrentMonth}
-          onPrevious={goToPreviousMonth}
-          onNext={goToNextMonth}
-          onGoToCurrent={goToCurrentMonth}
+          onPrevious={handlePreviousMonth}
+          onNext={handleNextMonth}
+          onGoToCurrent={handleCurrentMonth}
         />
 
         {summary ? (
@@ -161,19 +263,30 @@ export default function DashboardScreen() {
           search={search}
           type={type}
           categoryId={categoryId}
+          period={period}
+          sortBy={sortBy}
+          isCurrentMonth={isCurrentMonth}
           categories={categories}
           hasActiveFilters={hasActiveFilters}
           onSearchChange={setSearch}
           onTypeChange={setType}
           onCategoryChange={setCategoryId}
+          onPeriodChange={setPeriod}
+          onSortByChange={setSortBy}
           onResetFilters={resetFilters}
         />
 
         <View className="flex-row items-center justify-between pt-1">
-          <Text className="text-base font-semibold text-foreground">
+          <Text
+            className="text-base font-semibold"
+            style={{ color: theme.foreground }}
+          >
             Gastos do mês
           </Text>
-          <Text className="text-xs font-medium text-foreground/65">
+          <Text
+            className="text-xs font-medium"
+            style={{ color: theme.mutedForeground }}
+          >
             {expenses.length}{" "}
             {expenses.length === 1 ? "registro" : "registros"}
           </Text>
@@ -181,22 +294,29 @@ export default function DashboardScreen() {
       </View>
     ),
     [
-      handleOpenBackup,
+      theme,
+      isPrivacyMode,
+      togglePrivacyMode,
       handleOpenFixedExpenses,
+      handleOpenSettings,
       monthLabel,
       isCurrentMonth,
-      goToPreviousMonth,
-      goToNextMonth,
-      goToCurrentMonth,
+      handlePreviousMonth,
+      handleNextMonth,
+      handleCurrentMonth,
       summary,
       search,
       type,
       categoryId,
+      period,
+      sortBy,
       categories,
       hasActiveFilters,
       setSearch,
       setType,
       setCategoryId,
+      setPeriod,
+      setSortBy,
       resetFilters,
       expenses.length,
     ],
@@ -223,7 +343,11 @@ export default function DashboardScreen() {
           title="Nenhum gasto encontrado"
           description="Nenhum registro deste mês corresponde aos filtros aplicados."
           icon={
-            <Receipt21 size={36} color={COLORS.mutedForeground} variant="Bulk" />
+            <Receipt21
+              size={36}
+              color={theme.mutedForeground}
+              variant="Bulk"
+            />
           }
           actionLabel="Limpar filtros"
           onAction={resetFilters}
@@ -235,7 +359,7 @@ export default function DashboardScreen() {
       <EmptyState
         title="Nenhum gasto neste mês"
         description="Registre seu primeiro gasto variável ou assinatura fixa para acompanhar seus totais e gráficos."
-        icon={<Receipt21 size={36} color={COLORS.primary} variant="Bulk" />}
+        icon={<Receipt21 size={36} color={theme.primary} variant="Bulk" />}
         actionLabel="Adicionar gasto"
         onAction={handleOpenAddExpense}
       />
@@ -249,6 +373,7 @@ export default function DashboardScreen() {
     refresh,
     resetFilters,
     handleOpenAddExpense,
+    theme,
   ]);
 
   const renderExpenseItem = useCallback(
@@ -262,15 +387,44 @@ export default function DashboardScreen() {
     [handleOpenExpenseDetail, handleDuplicateExpense],
   );
 
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: ExpenseDateSection }) => (
+      <View
+        className="flex-row items-center justify-between pb-2 pt-3"
+        style={{ backgroundColor: theme.background }}
+      >
+        <Text
+          className="text-xs font-bold uppercase tracking-wide"
+          style={{ color: theme.mutedForeground }}
+        >
+          {section.title}
+        </Text>
+        <Text
+          className="text-xs font-semibold"
+          style={{ color: theme.foreground }}
+        >
+          {maskCurrency(formatCurrency(section.subtotalCents))}
+        </Text>
+      </View>
+    ),
+    [theme, maskCurrency],
+  );
+
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: theme.background }}
+      edges={["top", "bottom"]}
+    >
       <View className="flex-1">
-        <FlatList
-          data={expenses}
+        <SectionList
+          sections={sections}
           keyExtractor={(item) => item.id}
           renderItem={renderExpenseItem}
+          renderSectionHeader={renderSectionHeader}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={listEmpty}
+          stickySectionHeadersEnabled={false}
           ItemSeparatorComponent={() => <View className="h-3" />}
           contentContainerStyle={{
             paddingHorizontal: 16,
@@ -282,8 +436,8 @@ export default function DashboardScreen() {
             <RefreshControl
               refreshing={isLoading && Boolean(summary)}
               onRefresh={() => void refresh()}
-              tintColor={COLORS.primary}
-              colors={[COLORS.primary]}
+              tintColor={theme.primary}
+              colors={[theme.primary]}
             />
           }
         />
@@ -293,9 +447,8 @@ export default function DashboardScreen() {
             label="Adicionar gasto"
             onPress={handleOpenAddExpense}
             accessibilityLabel="Adicionar novo gasto"
-            className="shadow-lg"
           >
-            <Add size={20} color={COLORS.foreground} variant="Linear" />
+            <Add size={20} color={theme.primaryForeground} variant="Linear" />
           </Button>
         </View>
       </View>
