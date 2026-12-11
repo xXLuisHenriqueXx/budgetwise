@@ -9,6 +9,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { RADII } from "@/theme/tokens";
 
 export interface ChipProps extends Omit<PressableProps, "children"> {
   label: string;
@@ -33,7 +34,7 @@ export function Chip({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected, disabled: Boolean(props.disabled) }}
       className={cn(
-        "min-h-11 flex-row items-center justify-center gap-x-2 rounded-full border px-4 py-2",
+        "min-h-11 flex-row items-center justify-center gap-x-2 border px-4 py-2",
         props.disabled && "opacity-50",
         className,
       )}
@@ -43,8 +44,10 @@ export function Chip({
           {
             backgroundColor: selected ? theme.primary : theme.surface,
             borderColor: selected ? theme.primary : theme.border,
+            borderRadius: RADII.pill,
           },
           resolvedStyle,
+          state.pressed && { opacity: 0.84, transform: [{ scale: 0.98 }] },
         ] as StyleProp<ViewStyle>;
       }}
       {...props}

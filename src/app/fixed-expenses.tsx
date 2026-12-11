@@ -2,7 +2,9 @@ import { useRouter, type Href } from "expo-router";
 import { Add, Repeat } from "iconsax-react-nativejs";
 import { useMemo, useState } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -33,9 +35,19 @@ import { useCatalog, useFixedExpenses } from "@/hooks";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/providers/PreferencesProvider";
 import { ValidationError } from "@/services/errors";
-import { getCategoryColor } from "@/theme/tokens";
+import {
+  getCategoryColor,
+  RADII,
+  TABULAR_NUMS_STYLE,
+} from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import { formatDisplayDate } from "@/utils/dates";
+import {
+  triggerLightImpact,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+  triggerWarningHaptic,
+} from "@/utils/haptics";
 
 const CUSTOM_ALLOWED_CATEGORY_NAMES = new Set([
   "Assinaturas",
@@ -79,6 +91,7 @@ function EditFixedExpenseModal({
   };
 
   const handleSelectPlan = (plan: Plan) => {
+    void triggerSelectionHaptic();
     setPlanId(plan.id);
     setAmountCents(plan.defaultAmountCents);
     clearFieldError("planId");
@@ -99,6 +112,7 @@ function EditFixedExpenseModal({
         applyToCurrentMonth,
       });
 
+      void triggerSuccessHaptic();
       onClose();
     } catch (err) {
       if (err instanceof ValidationError) {
@@ -117,15 +131,16 @@ function EditFixedExpenseModal({
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View
+      <KeyboardAvoidingView
         className="flex-1 justify-end"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ backgroundColor: theme.overlay }}
       >
         <Pressable
           className="flex-1"
           onPress={isSaving ? undefined : onClose}
           accessibilityRole="button"
-          accessibilityLabel="Fechar edição de gasto fixo"
+          accessibilityLabel="Fechar edição de assinatura"
         />
 
         <View
@@ -146,7 +161,7 @@ function EditFixedExpenseModal({
                 className="text-xl font-bold"
                 style={{ color: theme.foreground }}
               >
-                Editar gasto fixo
+                Editar assinatura
               </Text>
               <Text
                 className="text-sm"
@@ -159,18 +174,17 @@ function EditFixedExpenseModal({
             </View>
 
             <View
-              className="rounded-2xl border p-3.5"
+              className="p-3.5"
               style={{
                 backgroundColor: theme.primarySoft,
-                borderColor: theme.primary,
+                borderRadius: RADII.inner,
               }}
             >
               <Text
                 className="text-xs leading-5"
                 style={{ color: theme.foreground }}
               >
-                Ocorrências de meses anteriores já registradas no histórico não
-                serão alteradas.
+                Meses anteriores já registrados não serão alterados.
               </Text>
             </View>
 
@@ -271,10 +285,11 @@ function EditFixedExpenseModal({
             />
 
             <View
-              className="flex-row items-center justify-between gap-x-3 rounded-2xl border px-4 py-3"
+              className="flex-row items-center justify-between gap-x-3 border px-4 py-3"
               style={{
                 backgroundColor: theme.background,
                 borderColor: theme.border,
+                borderRadius: RADII.control,
               }}
             >
               <View className="flex-1 gap-y-0.5">
@@ -282,19 +297,22 @@ function EditFixedExpenseModal({
                   className="text-sm font-medium"
                   style={{ color: theme.foreground }}
                 >
-                  Aplicar ao mês atual
+                  Atualizar também este mês
                 </Text>
                 <Text
-                  className="text-xs"
+                  className="text-xs leading-4"
                   style={{ color: theme.mutedForeground }}
                 >
-                  Atualiza também o lançamento já gerado para o mês corrente.
+                  Aplica o novo valor ao gasto que já aparece no mês atual.
                 </Text>
               </View>
               <Switch
                 value={applyToCurrentMonth}
-                onValueChange={setApplyToCurrentMonth}
-                accessibilityLabel="Aplicar novo valor também à ocorrência do mês atual"
+                onValueChange={(value) => {
+                  void triggerSelectionHaptic();
+                  setApplyToCurrentMonth(value);
+                }}
+                accessibilityLabel="Aplicar novo valor também ao mês atual"
                 trackColor={{
                   false: theme.surfaceElevated,
                   true: theme.primary,
@@ -307,14 +325,12 @@ function EditFixedExpenseModal({
               <Button
                 label="Cancelar"
                 variant="outline"
-                size="sm"
                 disabled={isSaving}
                 onPress={onClose}
                 className="flex-1"
               />
               <Button
                 label="Salvar"
-                size="sm"
                 loading={isSaving}
                 onPress={() => void handleSave()}
                 className="flex-1"
@@ -322,7 +338,7 @@ function EditFixedExpenseModal({
             </View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -383,7 +399,7 @@ function FixedExpenseCard({
               color: rule.active ? theme.success : theme.mutedForeground,
             }}
           >
-            {rule.active ? "Ativa" : "Inativa"}
+            {rule.active ? "Ativa" : "Pausada"}
           </Text>
         </View>
       </View>
@@ -391,7 +407,7 @@ function FixedExpenseCard({
       <View className="flex-row items-baseline justify-between">
         <Text
           className="text-2xl font-bold"
-          style={{ color: theme.foreground }}
+          style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
         >
           {maskCurrency(formatCurrency(rule.amountCents))}
           <Text
@@ -403,11 +419,17 @@ function FixedExpenseCard({
         </Text>
 
         <View className="items-end gap-y-0.5">
-          <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+          <Text
+            className="text-xs"
+            style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
+          >
             Início: {formatDisplayDate(rule.startDate)}
           </Text>
           {!rule.active && rule.endDate ? (
-            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+            <Text
+              className="text-xs"
+              style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
+            >
               Pausada em: {formatDisplayDate(rule.endDate)}
             </Text>
           ) : null}
@@ -424,18 +446,17 @@ function FixedExpenseCard({
         />
         <Button
           label={rule.active ? "Pausar" : "Reativar"}
-          variant={rule.active ? "outline" : "default"}
+          variant={rule.active ? "destructiveSoft" : "default"}
           size="sm"
-          onPress={() => onRequestToggle(rule)}
+          onPress={() => {
+            if (rule.active) {
+              void triggerWarningHaptic();
+            } else {
+              void triggerSelectionHaptic();
+            }
+            onRequestToggle(rule);
+          }}
           className="flex-1"
-          style={
-            rule.active
-              ? {
-                  backgroundColor: theme.errorSoft,
-                  borderColor: theme.error,
-                }
-              : undefined
-          }
         />
       </View>
     </Card>
@@ -505,6 +526,7 @@ export default function FixedExpensesScreen() {
       setIsToggling(true);
       setActionError(null);
       await toggleStatus(toggleTarget.id, !toggleTarget.active);
+      void triggerSuccessHaptic();
       setToggleTarget(null);
     } catch (err) {
       setToggleTarget(null);
@@ -569,12 +591,12 @@ export default function FixedExpensesScreen() {
         }
       >
         {actionError ? (
-          <Card
+          <View
             style={{
               backgroundColor: theme.errorSoft,
-              borderColor: theme.error,
+              borderRadius: RADII.control,
             }}
-            className="py-3.5"
+            className="px-4 py-3.5"
           >
             <Text
               accessibilityRole="alert"
@@ -583,23 +605,23 @@ export default function FixedExpensesScreen() {
             >
               {actionError}
             </Text>
-          </Card>
+          </View>
         ) : null}
 
         {fixedExpenses.length === 0 ? (
           <EmptyState
-            title="Nenhum gasto fixo cadastrado"
-            description="Cadastre suas assinaturas e contas recorrentes para gerar lançamentos mensais automaticamente."
-            icon={<Repeat size={36} color={theme.primary} variant="Bulk" />}
-            actionLabel="Cadastrar gasto fixo"
+            title="Nenhuma assinatura cadastrada"
+            description="Cadastre suas contas e assinaturas fixas para lançá-las automaticamente todo mês."
+            icon={<Repeat size={28} color={theme.primary} variant="Bulk" />}
+            actionLabel="Nova assinatura"
             onAction={handleOpenAddFixed}
           />
         ) : (
           <>
             <View className="gap-y-3">
               <Text
-                className="text-sm font-semibold uppercase tracking-wide"
-                style={{ color: theme.mutedForeground }}
+                className="text-sm font-semibold"
+                style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
               >
                 Ativas ({activeRules.length})
               </Text>
@@ -625,10 +647,10 @@ export default function FixedExpensesScreen() {
             {inactiveRules.length > 0 ? (
               <View className="gap-y-3 pt-2">
                 <Text
-                  className="text-sm font-semibold uppercase tracking-wide"
-                  style={{ color: theme.mutedForeground }}
+                  className="text-sm font-semibold"
+                  style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
                 >
-                  Inativas ({inactiveRules.length})
+                  Pausadas ({inactiveRules.length})
                 </Text>
                 {inactiveRules.map((rule) => (
                   <FixedExpenseCard
@@ -646,9 +668,12 @@ export default function FixedExpensesScreen() {
 
       <View className="absolute bottom-4 left-4 right-4">
         <Button
-          label="Novo gasto fixo"
-          onPress={handleOpenAddFixed}
-          accessibilityLabel="Cadastrar novo gasto fixo"
+          label="Nova assinatura"
+          onPress={() => {
+            void triggerLightImpact();
+            handleOpenAddFixed();
+          }}
+          accessibilityLabel="Cadastrar nova assinatura ou gasto fixo"
         >
           <Add size={20} color={theme.primaryForeground} variant="Linear" />
         </Button>

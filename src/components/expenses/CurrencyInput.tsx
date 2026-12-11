@@ -8,11 +8,13 @@ import {
 import { Input } from "@/components/ui/Input";
 import { usePreferences } from "@/providers/PreferencesProvider";
 import { ValidationError } from "@/services/errors";
+import { RADII, TABULAR_NUMS_STYLE } from "@/theme/tokens";
 import { formatCentsToInput } from "@/utils/currency";
 import {
   divideCentsByTwo,
   evaluateCurrencyExpressionToCents,
 } from "@/utils/currencyCalculator";
+import { triggerLightImpact, triggerSelectionHaptic } from "@/utils/haptics";
 
 export interface CurrencyInputProps {
   label?: string;
@@ -23,6 +25,7 @@ export interface CurrencyInputProps {
   editable?: boolean;
   placeholder?: string;
   enableCalculator?: boolean;
+  size?: "default" | "hero";
 }
 
 export function CurrencyInput({
@@ -34,6 +37,7 @@ export function CurrencyInput({
   editable = true,
   placeholder = "R$ 0,00",
   enableCalculator = false,
+  size = "default",
 }: CurrencyInputProps) {
   const { theme } = usePreferences();
   const [expressionText, setExpressionText] = useState<string | null>(null);
@@ -61,6 +65,7 @@ export function CurrencyInput({
   };
 
   const handleAppendOperator = (operator: "+" | "-") => {
+    void triggerSelectionHaptic();
     setCalcError(null);
     if (isExpressionMode) {
       const cleaned = expressionText.replace(/\s*[+-]\s*$/, "");
@@ -77,6 +82,7 @@ export function CurrencyInput({
       return;
     }
 
+    void triggerLightImpact();
     try {
       const resultCents = evaluateCurrencyExpressionToCents(expressionText);
       setExpressionText(null);
@@ -85,15 +91,16 @@ export function CurrencyInput({
     } catch (err) {
       if (err instanceof ValidationError) {
         setCalcError(
-          err.fieldErrors.amountCents ?? "Expressão monetária inválida.",
+          err.fieldErrors.amountCents ?? "Conta inválida. Tente novamente.",
         );
       } else {
-        setCalcError("Não foi possível calcular a expressão.");
+        setCalcError("Não foi possível calcular o valor.");
       }
     }
   };
 
   const handleDivideByTwo = () => {
+    void triggerSelectionHaptic();
     try {
       setCalcError(null);
       const baseCents = isExpressionMode
@@ -114,7 +121,7 @@ export function CurrencyInput({
   };
 
   return (
-    <View className="gap-y-2">
+    <View className="gap-y-2.5">
       <Input
         label={label}
         value={displayValue}
@@ -130,6 +137,10 @@ export function CurrencyInput({
             ? "Digite o próximo valor e toque em = para calcular"
             : helperText
         }
+        className={
+          size === "hero" ? "py-3 text-3xl font-bold tracking-tight" : undefined
+        }
+        style={TABULAR_NUMS_STYLE}
         accessibilityLabel={`${label}${displayValue ? `, ${displayValue}` : ""}`}
       />
 
@@ -139,11 +150,15 @@ export function CurrencyInput({
             onPress={() => handleAppendOperator("+")}
             accessibilityRole="button"
             accessibilityLabel="Somar valor"
-            className="min-h-11 flex-1 items-center justify-center rounded-xl border active:opacity-75"
-            style={{
-              backgroundColor: theme.background,
-              borderColor: theme.border,
-            }}
+            className="min-h-12 flex-1 items-center justify-center border"
+            style={({ pressed }) => [
+              {
+                backgroundColor: theme.background,
+                borderColor: theme.border,
+                borderRadius: RADII.inner,
+              },
+              pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
+            ]}
           >
             <Text
               className="text-base font-bold"
@@ -157,11 +172,15 @@ export function CurrencyInput({
             onPress={() => handleAppendOperator("-")}
             accessibilityRole="button"
             accessibilityLabel="Subtrair valor"
-            className="min-h-11 flex-1 items-center justify-center rounded-xl border active:opacity-75"
-            style={{
-              backgroundColor: theme.background,
-              borderColor: theme.border,
-            }}
+            className="min-h-12 flex-1 items-center justify-center border"
+            style={({ pressed }) => [
+              {
+                backgroundColor: theme.background,
+                borderColor: theme.border,
+                borderRadius: RADII.inner,
+              },
+              pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
+            ]}
           >
             <Text
               className="text-base font-bold"
@@ -175,15 +194,19 @@ export function CurrencyInput({
             onPress={handleDivideByTwo}
             accessibilityRole="button"
             accessibilityLabel="Dividir valor por dois"
-            className="min-h-11 flex-1 items-center justify-center rounded-xl border active:opacity-75"
-            style={{
-              backgroundColor: theme.background,
-              borderColor: theme.border,
-            }}
+            className="min-h-12 flex-1 items-center justify-center border"
+            style={({ pressed }) => [
+              {
+                backgroundColor: theme.background,
+                borderColor: theme.border,
+                borderRadius: RADII.inner,
+              },
+              pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
+            ]}
           >
             <Text
               className="text-sm font-bold"
-              style={{ color: theme.foreground }}
+              style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
             >
               ÷2
             </Text>
@@ -195,14 +218,21 @@ export function CurrencyInput({
             accessibilityRole="button"
             accessibilityLabel="Calcular resultado"
             accessibilityState={{ disabled: !isExpressionMode }}
-            className="min-h-11 flex-1 items-center justify-center rounded-xl border active:opacity-75"
-            style={{
-              backgroundColor: isExpressionMode
-                ? theme.primary
-                : theme.surfaceElevated,
-              borderColor: isExpressionMode ? theme.primary : theme.border,
-              opacity: isExpressionMode ? 1 : 0.55,
-            }}
+            className="min-h-12 flex-1 items-center justify-center border"
+            style={({ pressed }) => [
+              {
+                backgroundColor: isExpressionMode
+                  ? theme.primary
+                  : theme.surfaceElevated,
+                borderColor: isExpressionMode ? theme.primary : theme.border,
+                borderRadius: RADII.inner,
+                opacity: isExpressionMode ? 1 : 0.55,
+              },
+              pressed && isExpressionMode && {
+                opacity: 0.84,
+                transform: [{ scale: 0.96 }],
+              },
+            ]}
           >
             <Text
               className="text-base font-bold"

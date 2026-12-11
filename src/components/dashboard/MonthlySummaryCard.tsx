@@ -11,6 +11,7 @@ import { Text, View } from "react-native";
 import { Card } from "@/components/ui/Card";
 import type { MonthlySummary } from "@/domain/types";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { RADII, TABULAR_NUMS_STYLE } from "@/theme/tokens";
 import { calculateBudgetProgress } from "@/utils/calculations";
 import { formatMonthlyComparison } from "@/utils/comparison";
 import { formatCurrency } from "@/utils/currency";
@@ -34,7 +35,7 @@ export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
     : 0;
 
   return (
-    <Card className="gap-y-3.5">
+    <Card className="gap-y-4">
       <View className="gap-y-1">
         <Text
           className="text-sm font-medium"
@@ -43,19 +44,21 @@ export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
           Total gasto no mês
         </Text>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
           accessibilityLabel={`Total gasto no mês: ${formattedTotal}`}
           className="text-4xl font-bold tracking-tight"
-          style={{ color: theme.foreground }}
+          style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
         >
           {formattedTotal}
         </Text>
 
         {summary.dailyAverageCents !== null ? (
           <Text
-            className="text-xs font-medium"
-            style={{ color: theme.mutedForeground }}
+            className="pt-0.5 text-xs font-medium"
+            style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
           >
-            Média: {maskCurrency(formatCurrency(summary.dailyAverageCents))}/dia
+            Média de {maskCurrency(formatCurrency(summary.dailyAverageCents))} por dia
           </Text>
         ) : null}
       </View>
@@ -75,14 +78,14 @@ export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
             }}
           >
             {comparison.trend === "up" ? (
-              <TrendUp size={16} color={theme.error} variant="Bold" />
+              <TrendUp size={15} color={theme.error} variant="Bold" />
             ) : comparison.trend === "down" ? (
-              <TrendDown size={16} color={theme.success} variant="Bold" />
+              <TrendDown size={15} color={theme.success} variant="Bold" />
             ) : comparison.trend === "equal" ? (
-              <Minus size={16} color={theme.foreground} variant="Linear" />
+              <Minus size={15} color={theme.foreground} variant="Linear" />
             ) : (
               <InfoCircle
-                size={16}
+                size={15}
                 color={theme.mutedForeground}
                 variant="Linear"
               />
@@ -90,22 +93,28 @@ export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
 
             <Text
               className="text-xs font-semibold"
-              style={{
-                color:
-                  comparison.trend === "up"
-                    ? theme.error
-                    : comparison.trend === "down"
-                      ? theme.success
-                      : theme.foreground,
-              }}
+              style={[
+                {
+                  color:
+                    comparison.trend === "up"
+                      ? theme.error
+                      : comparison.trend === "down"
+                        ? theme.success
+                        : theme.foreground,
+                },
+                TABULAR_NUMS_STYLE,
+              ]}
             >
               {comparison.text}
             </Text>
           </View>
 
           {summary.previousMonthTotalCents > 0 ? (
-            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
-              ({maskCurrency(formatCurrency(summary.previousMonthTotalCents))})
+            <Text
+              className="text-xs"
+              style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
+            >
+              Mês anterior: {maskCurrency(formatCurrency(summary.previousMonthTotalCents))}
             </Text>
           ) : null}
         </View>
@@ -113,12 +122,12 @@ export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
 
       {budgetProgress && monthlyBudgetLimitCents ? (
         <View
-          className="gap-y-2 rounded-2xl border p-3"
+          className="gap-y-2.5 p-3.5"
           style={{
             backgroundColor: budgetProgress.isExceeded
               ? theme.errorSoft
               : theme.background,
-            borderColor: budgetProgress.isExceeded ? theme.error : theme.border,
+            borderRadius: RADII.inner,
           }}
         >
           <View className="flex-row items-center justify-between gap-x-2">
@@ -130,18 +139,24 @@ export function MonthlySummaryCard({ summary }: MonthlySummaryCardProps) {
               )}
               <Text
                 className="flex-1 text-xs font-semibold"
-                style={{
-                  color: budgetProgress.isExceeded
-                    ? theme.error
-                    : theme.foreground,
-                }}
+                style={[
+                  {
+                    color: budgetProgress.isExceeded
+                      ? theme.error
+                      : theme.foreground,
+                  },
+                  TABULAR_NUMS_STYLE,
+                ]}
               >
                 {budgetProgress.isExceeded
-                  ? `Teto excedido em ${maskCurrency(formatCurrency(budgetProgress.exceededCents))}`
+                  ? `Passou do teto em ${maskCurrency(formatCurrency(budgetProgress.exceededCents))}`
                   : `${budgetProgress.percentage}% do teto · restam ${maskCurrency(formatCurrency(budgetProgress.remainingCents))}`}
               </Text>
             </View>
-            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+            <Text
+              className="text-xs font-medium"
+              style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
+            >
               {maskCurrency(formatCurrency(monthlyBudgetLimitCents))}
             </Text>
           </View>

@@ -37,16 +37,18 @@ import {
   useMonth,
 } from "@/hooks";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { LIGHT_CARD_SHADOW, RADII, TABULAR_NUMS_STYLE } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import {
   getTodayIsoDate,
   groupExpensesByDate,
   type ExpenseDateSection,
 } from "@/utils/dates";
+import { triggerLightImpact, triggerSelectionHaptic } from "@/utils/haptics";
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { theme, isPrivacyMode, togglePrivacyMode, maskCurrency } =
+  const { theme, isDark, isPrivacyMode, togglePrivacyMode, maskCurrency } =
     usePreferences();
 
   const {
@@ -162,37 +164,38 @@ export default function DashboardScreen() {
     () => (
       <View className="gap-y-5 pb-3">
         <View className="flex-row items-center justify-between gap-x-2 pt-2">
-          <View className="flex-1 gap-y-0.5">
-            <Text
-              className="text-2xl font-bold"
-              style={{ color: theme.foreground }}
-            >
-              BudgetWise
-            </Text>
-            <Text
-              className="text-xs"
-              style={{ color: theme.mutedForeground }}
-            >
-              Organização financeira mensal offline
-            </Text>
-          </View>
+          <Text
+            accessibilityRole="header"
+            className="flex-1 text-2xl font-bold tracking-tight"
+            style={{ color: theme.foreground }}
+          >
+            BudgetWise
+          </Text>
 
           <View className="flex-row items-center gap-x-2">
             <Pressable
-              onPress={() => void togglePrivacyMode()}
+              onPress={() => {
+                void triggerSelectionHaptic();
+                void togglePrivacyMode();
+              }}
               accessibilityRole="button"
               accessibilityLabel={
                 isPrivacyMode
-                  ? "Desativar modo privacidade"
-                  : "Ativar modo privacidade"
+                  ? "Mostrar valores na tela"
+                  : "Esconder valores na tela"
               }
-              className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-80"
-              style={{
-                backgroundColor: isPrivacyMode
-                  ? theme.primarySoft
-                  : theme.surface,
-                borderColor: isPrivacyMode ? theme.primary : theme.border,
-              }}
+              className="h-12 w-12 items-center justify-center border"
+              style={({ pressed }) => [
+                {
+                  backgroundColor: isPrivacyMode
+                    ? theme.primarySoft
+                    : theme.surface,
+                  borderColor: isPrivacyMode ? theme.primary : theme.border,
+                  borderRadius: RADII.control,
+                },
+                !isDark && !isPrivacyMode && LIGHT_CARD_SHADOW,
+                pressed && { opacity: 0.82, transform: [{ scale: 0.96 }] },
+              ]}
             >
               {isPrivacyMode ? (
                 <EyeSlash size={18} color={theme.primary} variant="Bold" />
@@ -202,14 +205,22 @@ export default function DashboardScreen() {
             </Pressable>
 
             <Pressable
-              onPress={handleOpenFixedExpenses}
-              accessibilityRole="button"
-              accessibilityLabel="Gerenciar gastos fixos"
-              className="min-h-11 flex-row items-center gap-x-1.5 rounded-2xl border px-3 py-2 active:opacity-80"
-              style={{
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
+              onPress={() => {
+                void triggerSelectionHaptic();
+                handleOpenFixedExpenses();
               }}
+              accessibilityRole="button"
+              accessibilityLabel="Assinaturas e gastos fixos"
+              className="min-h-12 flex-row items-center gap-x-1.5 border px-3.5 py-2"
+              style={({ pressed }) => [
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                  borderRadius: RADII.control,
+                },
+                !isDark && LIGHT_CARD_SHADOW,
+                pressed && { opacity: 0.82, transform: [{ scale: 0.96 }] },
+              ]}
             >
               <Repeat size={17} color={theme.primary} variant="Linear" />
               <Text
@@ -221,14 +232,22 @@ export default function DashboardScreen() {
             </Pressable>
 
             <Pressable
-              onPress={handleOpenSettings}
-              accessibilityRole="button"
-              accessibilityLabel="Preferências e backup"
-              className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-80"
-              style={{
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
+              onPress={() => {
+                void triggerSelectionHaptic();
+                handleOpenSettings();
               }}
+              accessibilityRole="button"
+              accessibilityLabel="Preferências e cópia de segurança"
+              className="h-12 w-12 items-center justify-center border"
+              style={({ pressed }) => [
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                  borderRadius: RADII.control,
+                },
+                !isDark && LIGHT_CARD_SHADOW,
+                pressed && { opacity: 0.82, transform: [{ scale: 0.96 }] },
+              ]}
             >
               <Setting2 size={18} color={theme.foreground} variant="Linear" />
             </Pressable>
@@ -285,16 +304,16 @@ export default function DashboardScreen() {
           </Text>
           <Text
             className="text-xs font-medium"
-            style={{ color: theme.mutedForeground }}
+            style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
           >
-            {expenses.length}{" "}
-            {expenses.length === 1 ? "registro" : "registros"}
+            {expenses.length} {expenses.length === 1 ? "item" : "itens"}
           </Text>
         </View>
       </View>
     ),
     [
       theme,
+      isDark,
       isPrivacyMode,
       togglePrivacyMode,
       handleOpenFixedExpenses,
@@ -341,11 +360,11 @@ export default function DashboardScreen() {
       return (
         <EmptyState
           title="Nenhum gasto encontrado"
-          description="Nenhum registro deste mês corresponde aos filtros aplicados."
+          description="Não encontramos gastos com esses filtros neste mês."
           icon={
             <Receipt21
-              size={36}
-              color={theme.mutedForeground}
+              size={28}
+              color={theme.primary}
               variant="Bulk"
             />
           }
@@ -358,9 +377,9 @@ export default function DashboardScreen() {
     return (
       <EmptyState
         title="Nenhum gasto neste mês"
-        description="Registre seu primeiro gasto variável ou assinatura fixa para acompanhar seus totais e gráficos."
-        icon={<Receipt21 size={36} color={theme.primary} variant="Bulk" />}
-        actionLabel="Adicionar gasto"
+        description="Toque em Novo gasto para anotar algo do dia a dia ou cadastrar uma assinatura."
+        icon={<Receipt21 size={28} color={theme.primary} variant="Bulk" />}
+        actionLabel="Novo gasto"
         onAction={handleOpenAddExpense}
       />
     );
@@ -390,18 +409,18 @@ export default function DashboardScreen() {
   const renderSectionHeader = useCallback(
     ({ section }: { section: ExpenseDateSection }) => (
       <View
-        className="flex-row items-center justify-between pb-2 pt-3"
+        className="flex-row items-center justify-between pb-2 pt-4"
         style={{ backgroundColor: theme.background }}
       >
         <Text
-          className="text-xs font-bold uppercase tracking-wide"
+          className="text-sm font-semibold"
           style={{ color: theme.mutedForeground }}
         >
           {section.title}
         </Text>
         <Text
-          className="text-xs font-semibold"
-          style={{ color: theme.foreground }}
+          className="text-sm font-semibold"
+          style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
         >
           {maskCurrency(formatCurrency(section.subtotalCents))}
         </Text>
@@ -444,8 +463,11 @@ export default function DashboardScreen() {
 
         <View className="absolute bottom-4 left-4 right-4">
           <Button
-            label="Adicionar gasto"
-            onPress={handleOpenAddExpense}
+            label="Novo gasto"
+            onPress={() => {
+              void triggerLightImpact();
+              handleOpenAddExpense();
+            }}
             accessibilityLabel="Adicionar novo gasto"
           >
             <Add size={20} color={theme.primaryForeground} variant="Linear" />

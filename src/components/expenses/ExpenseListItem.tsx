@@ -8,9 +8,13 @@ import {
   EXPENSE_TYPE_LABELS,
   getCategoryColor,
   getExpenseTypeColor,
+  LIGHT_CARD_SHADOW,
+  RADII,
+  TABULAR_NUMS_STYLE,
 } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import { formatDisplayDate } from "@/utils/dates";
+import { triggerSelectionHaptic } from "@/utils/haptics";
 
 export interface ExpenseListItemProps {
   expense: ExpenseWithCategory;
@@ -23,7 +27,7 @@ export function ExpenseListItem({
   onPress,
   onDuplicate,
 }: ExpenseListItemProps) {
-  const { theme, maskCurrency } = usePreferences();
+  const { theme, isDark, maskCurrency } = usePreferences();
   const categoryColor = getCategoryColor(expense.categoryId);
   const typeColor = getExpenseTypeColor(expense.type, theme);
   const typeLabel = EXPENSE_TYPE_LABELS[expense.type];
@@ -34,21 +38,26 @@ export function ExpenseListItem({
 
   return (
     <View
-      className="flex-row items-center rounded-2xl border"
-      style={{
-        backgroundColor: theme.surface,
-        borderColor: theme.border,
-      }}
+      className="flex-row items-center border"
+      style={[
+        {
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+          borderRadius: 16,
+        },
+        !isDark && LIGHT_CARD_SHADOW,
+      ]}
     >
       <Pressable
         onPress={() => onPress(expense)}
         accessibilityRole="button"
         accessibilityLabel={`${expense.title}, ${expense.categoryName}, ${typeLabel}, ${formattedAmount}, em ${formattedDate}`}
-        className="min-h-16 flex-1 flex-row items-center justify-between gap-x-3 px-4 py-3.5 active:opacity-80"
+        className="min-h-16 flex-1 flex-row items-center justify-between gap-x-3 px-4 py-3.5"
+        style={({ pressed }) => (pressed ? { opacity: 0.78 } : undefined)}
       >
         <View className="flex-1 flex-row items-center gap-x-3">
           <View
-            className="h-10 w-1.5 rounded-full"
+            className="h-10 w-1 rounded-full"
             style={{ backgroundColor: categoryColor }}
           />
 
@@ -71,7 +80,7 @@ export function ExpenseListItem({
 
               <View
                 className="rounded-full px-2 py-0.5"
-                style={{ backgroundColor: `${typeColor}24` }}
+                style={{ backgroundColor: `${typeColor}1F` }}
               >
                 <Text
                   className="text-[11px] font-semibold"
@@ -104,11 +113,14 @@ export function ExpenseListItem({
         <View className="items-end gap-y-1">
           <Text
             className="text-base font-bold"
-            style={{ color: theme.foreground }}
+            style={[{ color: theme.foreground }, TABULAR_NUMS_STYLE]}
           >
             {formattedAmount}
           </Text>
-          <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+          <Text
+            className="text-xs"
+            style={[{ color: theme.mutedForeground }, TABULAR_NUMS_STYLE]}
+          >
             {formattedDate}
           </Text>
         </View>
@@ -116,14 +128,20 @@ export function ExpenseListItem({
 
       {canDuplicate && onDuplicate ? (
         <Pressable
-          onPress={() => onDuplicate(expense)}
+          onPress={() => {
+            void triggerSelectionHaptic();
+            onDuplicate(expense);
+          }}
           accessibilityRole="button"
           accessibilityLabel="Duplicar gasto"
-          className="mr-2 h-11 w-11 items-center justify-center rounded-xl border active:opacity-75"
-          style={{
-            backgroundColor: theme.background,
-            borderColor: theme.border,
-          }}
+          className="mr-2 h-12 w-12 items-center justify-center"
+          style={({ pressed }) => [
+            {
+              backgroundColor: theme.background,
+              borderRadius: RADII.inner,
+            },
+            pressed && { opacity: 0.78, transform: [{ scale: 0.95 }] },
+          ]}
         >
           <Copy size={18} color={theme.mutedForeground} variant="Linear" />
         </Pressable>

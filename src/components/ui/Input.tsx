@@ -8,6 +8,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { RADII } from "@/theme/tokens";
 
 export interface InputProps extends TextInputProps {
   label?: string;
@@ -35,11 +36,20 @@ export const Input = React.forwardRef<
       editable = true,
       accessibilityLabel,
       placeholderTextColor,
+      onFocus,
+      onBlur,
       ...props
     },
     ref,
   ) => {
     const { theme } = usePreferences();
+    const [isFocused, setIsFocused] = React.useState(false);
+
+    const borderColor = error
+      ? theme.error
+      : isFocused
+        ? theme.primary
+        : theme.border;
 
     return (
       <View className={cn("gap-y-1.5", containerClassName)}>
@@ -54,12 +64,13 @@ export const Input = React.forwardRef<
 
         <View
           className={cn(
-            "min-h-12 flex-row items-center gap-x-2 rounded-2xl border px-3.5",
+            "min-h-12 flex-row items-center gap-x-2 border px-3.5",
             !editable && "opacity-60",
           )}
           style={{
             backgroundColor: theme.background,
-            borderColor: error ? theme.error : theme.border,
+            borderColor,
+            borderRadius: RADII.control,
           }}
         >
           {leftAdornment ? <View>{leftAdornment}</View> : null}
@@ -71,6 +82,14 @@ export const Input = React.forwardRef<
             placeholderTextColor={placeholderTextColor ?? theme.mutedForeground}
             className={cn("flex-1 py-2.5 text-base", className)}
             style={[{ color: theme.foreground }, style]}
+            onFocus={(event) => {
+              setIsFocused(true);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              setIsFocused(false);
+              onBlur?.(event);
+            }}
             {...props}
           />
 
@@ -86,7 +105,7 @@ export const Input = React.forwardRef<
             {error}
           </Text>
         ) : helperText ? (
-          <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+          <Text className="text-xs leading-4" style={{ color: theme.mutedForeground }}>
             {helperText}
           </Text>
         ) : null}
