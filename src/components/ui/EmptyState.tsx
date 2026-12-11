@@ -24,7 +24,14 @@ export function EmptyState({
 
   return (
     <Card className="items-center gap-y-3 py-8">
-      {icon ? <View className="mb-1">{icon}</View> : null}
+      {icon ? (
+        <View
+          className="mb-1 h-14 w-14 items-center justify-center rounded-full"
+          style={{ backgroundColor: theme.primarySoft }}
+        >
+          {icon}
+        </View>
+      ) : null}
       <Text
         className="text-center text-lg font-semibold"
         style={{ color: theme.foreground }}
@@ -32,7 +39,7 @@ export function EmptyState({
         {title}
       </Text>
       <Text
-        className="text-center text-sm leading-5"
+        className="max-w-xs text-center text-sm leading-5"
         style={{ color: theme.mutedForeground }}
       >
         {description}

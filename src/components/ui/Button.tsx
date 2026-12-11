@@ -12,9 +12,10 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { RADII } from "@/theme/tokens";
 
 const ButtonVariants = cva(
-  "flex-row items-center justify-center gap-x-2 rounded-2xl",
+  "flex-row items-center justify-center gap-x-2",
   {
     variants: {
       variant: {
@@ -23,11 +24,12 @@ const ButtonVariants = cva(
         secondary: "",
         ghost: "",
         destructive: "",
+        destructiveSoft: "border",
       },
       size: {
         default: "min-h-12 px-5 py-3",
-        sm: "min-h-11 px-4 py-2",
-        icon: "h-11 w-11",
+        sm: "min-h-11 px-4 py-2.5",
+        icon: "h-12 w-12",
       },
     },
     defaultVariants: {
@@ -91,7 +93,9 @@ const Button = React.forwardRef<
             ? { backgroundColor: "transparent" }
             : variant === "destructive"
               ? { backgroundColor: theme.error }
-              : { backgroundColor: theme.primary };
+              : variant === "destructiveSoft"
+                ? { backgroundColor: theme.errorSoft, borderColor: "transparent" }
+                : { backgroundColor: theme.primary };
 
     const textColor =
       variant === "outline" || variant === "ghost"
@@ -100,7 +104,9 @@ const Button = React.forwardRef<
           ? theme.background
           : variant === "destructive"
             ? theme.errorForeground
-            : theme.primaryForeground;
+            : variant === "destructiveSoft"
+              ? theme.error
+              : theme.primaryForeground;
 
     return (
       <Pressable
@@ -122,9 +128,13 @@ const Button = React.forwardRef<
           const resolvedStyle =
             typeof style === "function" ? style(state) : style;
           return [
+            { borderRadius: RADII.control },
             containerColors,
             resolvedStyle,
-            state.pressed && { opacity: 0.85 },
+            state.pressed && {
+              opacity: 0.88,
+              transform: [{ scale: 0.985 }],
+            },
           ] as StyleProp<ViewStyle>;
         }}
         android_ripple={

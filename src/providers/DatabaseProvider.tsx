@@ -6,9 +6,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
 
 import { initializeDatabase } from "@/database/initialize";
+import { darkTheme, lightTheme } from "@/theme/tokens";
 
 export interface DatabaseContextValue {
   isReady: boolean;
@@ -23,6 +30,9 @@ interface DatabaseProviderProps {
 }
 
 export function DatabaseProvider({ children }: DatabaseProviderProps) {
+  const colorScheme = useColorScheme();
+  const bootTheme = colorScheme === "light" ? lightTheme : darkTheme;
+
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -48,14 +58,14 @@ export function DatabaseProvider({ children }: DatabaseProviderProps) {
           const normalizedError =
             err instanceof Error
               ? err
-              : new Error("Não foi possível inicializar o banco de dados local.");
+              : new Error("Não foi possível abrir seus dados salvos no aparelho.");
           setError(normalizedError);
           setIsReady(false);
         }
       }
     }
 
-    bootstrap();
+    void bootstrap();
 
     return () => {
       isMounted = false;
@@ -65,20 +75,33 @@ export function DatabaseProvider({ children }: DatabaseProviderProps) {
   if (error) {
     return (
       <DatabaseContext.Provider value={{ isReady, error, retry }}>
-        <View className="flex-1 items-center justify-center bg-background px-6 gap-y-4">
-          <Text className="text-xl font-bold text-foreground text-center">
-            Erro ao iniciar seus dados locais
+        <View
+          className="flex-1 items-center justify-center gap-y-4 px-6"
+          style={{ backgroundColor: bootTheme.background }}
+        >
+          <Text
+            className="text-center text-xl font-semibold"
+            style={{ color: bootTheme.foreground }}
+          >
+            Não conseguimos abrir seus dados
           </Text>
-          <Text className="text-sm text-foreground/75 text-center">
+          <Text
+            className="text-center text-sm leading-5"
+            style={{ color: bootTheme.mutedForeground }}
+          >
             {error.message}
           </Text>
           <Pressable
             onPress={retry}
             accessibilityRole="button"
-            accessibilityLabel="Tentar inicializar o banco de dados novamente"
-            className="min-h-12 px-6 rounded-full bg-primary items-center justify-center"
+            accessibilityLabel="Tentar abrir novamente"
+            className="min-h-12 items-center justify-center rounded-2xl px-6 active:opacity-85"
+            style={{ backgroundColor: bootTheme.primary }}
           >
-            <Text className="text-base font-medium text-foreground">
+            <Text
+              className="text-base font-semibold"
+              style={{ color: bootTheme.primaryForeground }}
+            >
               Tentar novamente
             </Text>
           </Pressable>
@@ -91,12 +114,16 @@ export function DatabaseProvider({ children }: DatabaseProviderProps) {
     return (
       <DatabaseContext.Provider value={{ isReady, error, retry }}>
         <View
-          className="flex-1 items-center justify-center bg-background gap-y-3"
-          accessibilityLabel="Carregando banco de dados local"
+          className="flex-1 items-center justify-center gap-y-3"
+          style={{ backgroundColor: bootTheme.background }}
+          accessibilityLabel="Preparando seus gastos"
         >
-          <ActivityIndicator size="large" color="#7B64EE" />
-          <Text className="text-sm text-foreground/75">
-            Carregando seus dados...
+          <ActivityIndicator size="large" color={bootTheme.primary} />
+          <Text
+            className="text-sm"
+            style={{ color: bootTheme.mutedForeground }}
+          >
+            Preparando seus gastos...
           </Text>
         </View>
       </DatabaseContext.Provider>

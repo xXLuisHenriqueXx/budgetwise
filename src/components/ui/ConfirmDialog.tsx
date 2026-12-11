@@ -2,6 +2,7 @@ import { Modal, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { usePreferences } from "@/providers/PreferencesProvider";
+import { LIGHT_CARD_SHADOW, RADII } from "@/theme/tokens";
 
 export interface ConfirmDialogProps {
   visible: boolean;
@@ -26,7 +27,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const { theme } = usePreferences();
+  const { theme, isDark } = usePreferences();
 
   return (
     <Modal
@@ -47,11 +48,15 @@ export function ConfirmDialog({
         />
 
         <View
-          className="w-full max-w-md gap-y-4 rounded-3xl border p-6"
-          style={{
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-          }}
+          className="w-full max-w-md gap-y-5 border p-6"
+          style={[
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              borderRadius: RADII.card,
+            },
+            !isDark && LIGHT_CARD_SHADOW,
+          ]}
           accessibilityViewIsModal
         >
           <View className="gap-y-2">
@@ -69,11 +74,10 @@ export function ConfirmDialog({
             </Text>
           </View>
 
-          <View className="mt-2 flex-row justify-end gap-x-3">
+          <View className="flex-row justify-end gap-x-3">
             <Button
               label={cancelLabel}
               variant="outline"
-              size="sm"
               disabled={loading}
               onPress={onCancel}
               className="flex-1"
@@ -81,7 +85,6 @@ export function ConfirmDialog({
             <Button
               label={confirmLabel}
               variant={destructive ? "destructive" : "default"}
-              size="sm"
               loading={loading}
               onPress={onConfirm}
               className="flex-1"

@@ -1,5 +1,7 @@
 import { Text, View } from "react-native";
 
+import { Warning2 } from "iconsax-react-nativejs";
+
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { usePreferences } from "@/providers/PreferencesProvider";
@@ -12,7 +14,7 @@ export interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = "Algo deu errado",
+  title = "Não foi possível carregar",
   message,
   retryLabel = "Tentar novamente",
   onRetry,
@@ -22,18 +24,23 @@ export function ErrorState({
   return (
     <Card
       className="items-center gap-y-3 py-7"
-      style={{ borderColor: theme.error }}
       accessibilityRole="alert"
     >
+      <View
+        className="h-12 w-12 items-center justify-center rounded-full"
+        style={{ backgroundColor: theme.errorSoft }}
+      >
+        <Warning2 size={24} color={theme.error} variant="Outline" />
+      </View>
       <Text
         className="text-center text-lg font-semibold"
-        style={{ color: theme.error }}
+        style={{ color: theme.foreground }}
       >
         {title}
       </Text>
       <Text
-        className="text-center text-sm leading-5"
-        style={{ color: theme.foreground }}
+        className="max-w-xs text-center text-sm leading-5"
+        style={{ color: theme.mutedForeground }}
       >
         {message}
       </Text>
