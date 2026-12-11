@@ -7,7 +7,7 @@ import {
 } from "react-native";
 
 import { cn } from "@/lib/utils";
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 export interface InputProps extends TextInputProps {
   label?: string;
@@ -30,6 +30,7 @@ export const Input = React.forwardRef<
       leftAdornment,
       rightAdornment,
       className,
+      style,
       containerClassName,
       editable = true,
       accessibilityLabel,
@@ -38,18 +39,28 @@ export const Input = React.forwardRef<
     },
     ref,
   ) => {
+    const { theme } = usePreferences();
+
     return (
       <View className={cn("gap-y-1.5", containerClassName)}>
         {label ? (
-          <Text className="text-sm font-medium text-foreground">{label}</Text>
+          <Text
+            className="text-sm font-medium"
+            style={{ color: theme.foreground }}
+          >
+            {label}
+          </Text>
         ) : null}
 
         <View
           className={cn(
-            "min-h-12 flex-row items-center gap-x-2 rounded-2xl border bg-background px-3.5",
-            error ? "border-error" : "border-foreground/15",
+            "min-h-12 flex-row items-center gap-x-2 rounded-2xl border px-3.5",
             !editable && "opacity-60",
           )}
+          style={{
+            backgroundColor: theme.background,
+            borderColor: error ? theme.error : theme.border,
+          }}
         >
           {leftAdornment ? <View>{leftAdornment}</View> : null}
 
@@ -57,11 +68,9 @@ export const Input = React.forwardRef<
             ref={ref}
             editable={editable}
             accessibilityLabel={accessibilityLabel ?? label ?? props.placeholder}
-            placeholderTextColor={placeholderTextColor ?? COLORS.mutedForeground}
-            className={cn(
-              "flex-1 py-2.5 text-base text-foreground",
-              className,
-            )}
+            placeholderTextColor={placeholderTextColor ?? theme.mutedForeground}
+            className={cn("flex-1 py-2.5 text-base", className)}
+            style={[{ color: theme.foreground }, style]}
             {...props}
           />
 
@@ -71,12 +80,15 @@ export const Input = React.forwardRef<
         {error ? (
           <Text
             accessibilityLiveRegion="polite"
-            className="text-xs font-medium text-error"
+            className="text-xs font-medium"
+            style={{ color: theme.error }}
           >
             {error}
           </Text>
         ) : helperText ? (
-          <Text className="text-xs text-foreground/65">{helperText}</Text>
+          <Text className="text-xs" style={{ color: theme.mutedForeground }}>
+            {helperText}
+          </Text>
         ) : null}
       </View>
     );

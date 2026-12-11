@@ -1,6 +1,14 @@
-import { Pressable, Text, View, type PressableProps } from "react-native";
+import {
+  Pressable,
+  Text,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { cn } from "@/lib/utils";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 export interface ChipProps extends Omit<PressableProps, "children"> {
   label: string;
@@ -13,9 +21,12 @@ export function Chip({
   selected = false,
   dotColor,
   className,
+  style,
   accessibilityLabel,
   ...props
 }: ChipProps) {
+  const { theme } = usePreferences();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,12 +34,19 @@ export function Chip({
       accessibilityState={{ selected, disabled: Boolean(props.disabled) }}
       className={cn(
         "min-h-11 flex-row items-center justify-center gap-x-2 rounded-full border px-4 py-2",
-        selected
-          ? "border-primary bg-primary"
-          : "border-foreground/15 bg-card",
         props.disabled && "opacity-50",
         className,
       )}
+      style={(state) => {
+        const resolvedStyle = typeof style === "function" ? style(state) : style;
+        return [
+          {
+            backgroundColor: selected ? theme.primary : theme.surface,
+            borderColor: selected ? theme.primary : theme.border,
+          },
+          resolvedStyle,
+        ] as StyleProp<ViewStyle>;
+      }}
       {...props}
     >
       {dotColor ? (
@@ -38,10 +56,8 @@ export function Chip({
         />
       ) : null}
       <Text
-        className={cn(
-          "text-sm font-medium",
-          selected ? "text-foreground" : "text-foreground/85",
-        )}
+        className="text-sm font-medium"
+        style={{ color: selected ? theme.primaryForeground : theme.foreground }}
       >
         {label}
       </Text>

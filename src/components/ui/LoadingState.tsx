@@ -1,6 +1,6 @@
 import { ActivityIndicator, Text, View } from "react-native";
 
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 export interface LoadingStateProps {
   message?: string;
@@ -9,14 +9,18 @@ export interface LoadingStateProps {
 export function LoadingState({
   message = "Carregando...",
 }: LoadingStateProps) {
+  const { theme } = usePreferences();
+
   return (
     <View
       className="items-center justify-center gap-y-3 py-10"
       accessibilityRole="progressbar"
       accessibilityLabel={message}
     >
-      <ActivityIndicator size="large" color={COLORS.primary} />
-      <Text className="text-sm text-foreground/70">{message}</Text>
+      <ActivityIndicator size="large" color={theme.primary} />
+      <Text className="text-sm" style={{ color: theme.mutedForeground }}>
+        {message}
+      </Text>
     </View>
   );
 }

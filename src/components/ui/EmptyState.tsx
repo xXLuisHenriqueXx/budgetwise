@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 export interface EmptyStateProps {
   title: string;
@@ -19,13 +20,21 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: EmptyStateProps) {
+  const { theme } = usePreferences();
+
   return (
     <Card className="items-center gap-y-3 py-8">
       {icon ? <View className="mb-1">{icon}</View> : null}
-      <Text className="text-center text-lg font-semibold text-foreground">
+      <Text
+        className="text-center text-lg font-semibold"
+        style={{ color: theme.foreground }}
+      >
         {title}
       </Text>
-      <Text className="text-center text-sm leading-5 text-foreground/70">
+      <Text
+        className="text-center text-sm leading-5"
+        style={{ color: theme.mutedForeground }}
+      >
         {description}
       </Text>
       {actionLabel && onAction ? (

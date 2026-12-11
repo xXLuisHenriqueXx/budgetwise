@@ -31,8 +31,9 @@ import type {
 import type { UpdateFixedExpenseInput } from "@/domain/types";
 import { useCatalog, useFixedExpenses } from "@/hooks";
 import { cn } from "@/lib/utils";
+import { usePreferences } from "@/providers/PreferencesProvider";
 import { ValidationError } from "@/services/errors";
-import { COLORS, getCategoryColor } from "@/theme/tokens";
+import { getCategoryColor } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
 import { formatDisplayDate } from "@/utils/dates";
 
@@ -58,6 +59,7 @@ function EditFixedExpenseModal({
   onClose,
   onSubmit,
 }: EditFixedExpenseModalProps) {
+  const { theme } = usePreferences();
   const [planId, setPlanId] = useState<string | null>(rule.planId);
   const [customTitle, setCustomTitle] = useState(rule.customTitle ?? "");
   const [categoryId, setCategoryId] = useState(rule.categoryId);
@@ -117,7 +119,7 @@ function EditFixedExpenseModal({
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View
         className="flex-1 justify-end"
-        style={{ backgroundColor: COLORS.overlay }}
+        style={{ backgroundColor: theme.overlay }}
       >
         <Pressable
           className="flex-1"
@@ -127,7 +129,11 @@ function EditFixedExpenseModal({
         />
 
         <View
-          className="max-h-[85%] rounded-t-3xl border-t border-foreground/15 bg-card p-5"
+          className="max-h-[85%] rounded-t-3xl border-t p-5"
+          style={{
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+          }}
           accessibilityViewIsModal
         >
           <ScrollView
@@ -136,18 +142,33 @@ function EditFixedExpenseModal({
             keyboardShouldPersistTaps="handled"
           >
             <View className="gap-y-1">
-              <Text className="text-xl font-bold text-foreground">
+              <Text
+                className="text-xl font-bold"
+                style={{ color: theme.foreground }}
+              >
                 Editar gasto fixo
               </Text>
-              <Text className="text-sm text-foreground/70">
+              <Text
+                className="text-sm"
+                style={{ color: theme.mutedForeground }}
+              >
                 {rule.serviceIsCustom
                   ? rule.customTitle || rule.serviceName
                   : rule.serviceName}
               </Text>
             </View>
 
-            <View className="rounded-2xl border border-primary/35 bg-primary/10 p-3.5">
-              <Text className="text-xs leading-5 text-foreground/90">
+            <View
+              className="rounded-2xl border p-3.5"
+              style={{
+                backgroundColor: theme.primarySoft,
+                borderColor: theme.primary,
+              }}
+            >
+              <Text
+                className="text-xs leading-5"
+                style={{ color: theme.foreground }}
+              >
                 Ocorrências de meses anteriores já registradas no histórico não
                 serão alteradas.
               </Text>
@@ -156,7 +177,8 @@ function EditFixedExpenseModal({
             {submitError ? (
               <Text
                 accessibilityRole="alert"
-                className="text-sm font-medium text-error"
+                className="text-sm font-medium"
+                style={{ color: theme.error }}
               >
                 {submitError}
               </Text>
@@ -175,7 +197,10 @@ function EditFixedExpenseModal({
                 />
 
                 <View className="gap-y-2">
-                  <Text className="text-sm font-medium text-foreground">
+                  <Text
+                    className="text-sm font-medium"
+                    style={{ color: theme.foreground }}
+                  >
                     Categoria
                   </Text>
                   <View className="flex-row flex-wrap gap-2">
@@ -193,7 +218,10 @@ function EditFixedExpenseModal({
                     ))}
                   </View>
                   {fieldErrors.categoryId ? (
-                    <Text className="text-xs font-medium text-error">
+                    <Text
+                      className="text-xs font-medium"
+                      style={{ color: theme.error }}
+                    >
                       {fieldErrors.categoryId}
                     </Text>
                   ) : null}
@@ -201,7 +229,10 @@ function EditFixedExpenseModal({
               </>
             ) : (
               <View className="gap-y-2">
-                <Text className="text-sm font-medium text-foreground">
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: theme.foreground }}
+                >
                   Plano
                 </Text>
                 {isLoadingPlans ? (
@@ -219,7 +250,10 @@ function EditFixedExpenseModal({
                   </View>
                 )}
                 {fieldErrors.planId ? (
-                  <Text className="text-xs font-medium text-error">
+                  <Text
+                    className="text-xs font-medium"
+                    style={{ color: theme.error }}
+                  >
                     {fieldErrors.planId}
                   </Text>
                 ) : null}
@@ -236,12 +270,24 @@ function EditFixedExpenseModal({
               error={fieldErrors.amountCents}
             />
 
-            <View className="flex-row items-center justify-between gap-x-3 rounded-2xl border border-foreground/10 bg-background/60 px-4 py-3">
+            <View
+              className="flex-row items-center justify-between gap-x-3 rounded-2xl border px-4 py-3"
+              style={{
+                backgroundColor: theme.background,
+                borderColor: theme.border,
+              }}
+            >
               <View className="flex-1 gap-y-0.5">
-                <Text className="text-sm font-medium text-foreground">
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: theme.foreground }}
+                >
                   Aplicar ao mês atual
                 </Text>
-                <Text className="text-xs text-foreground/65">
+                <Text
+                  className="text-xs"
+                  style={{ color: theme.mutedForeground }}
+                >
                   Atualiza também o lançamento já gerado para o mês corrente.
                 </Text>
               </View>
@@ -250,10 +296,10 @@ function EditFixedExpenseModal({
                 onValueChange={setApplyToCurrentMonth}
                 accessibilityLabel="Aplicar novo valor também à ocorrência do mês atual"
                 trackColor={{
-                  false: COLORS.surfaceElevated,
-                  true: COLORS.primary,
+                  false: theme.surfaceElevated,
+                  true: theme.primary,
                 }}
-                thumbColor={COLORS.foreground}
+                thumbColor={theme.primaryForeground}
               />
             </View>
 
@@ -292,6 +338,7 @@ function FixedExpenseCard({
   onEdit,
   onRequestToggle,
 }: FixedExpenseCardProps) {
+  const { theme, maskCurrency } = usePreferences();
   const displayName = rule.serviceIsCustom
     ? rule.customTitle || rule.serviceName
     : rule.serviceName;
@@ -308,13 +355,14 @@ function FixedExpenseCard({
             />
             <Text
               numberOfLines={1}
-              className="flex-1 text-base font-bold text-foreground"
+              className="flex-1 text-base font-bold"
+              style={{ color: theme.foreground }}
             >
               {displayName}
             </Text>
           </View>
 
-          <Text className="text-xs text-foreground/70">
+          <Text className="text-xs" style={{ color: theme.mutedForeground }}>
             {rule.planName
               ? `${rule.planName} · ${rule.categoryName}`
               : rule.categoryName}
@@ -322,16 +370,18 @@ function FixedExpenseCard({
         </View>
 
         <View
-          className={cn(
-            "rounded-full px-2.5 py-1",
-            rule.active ? "bg-success/15" : "bg-foreground/10",
-          )}
+          className="rounded-full px-2.5 py-1"
+          style={{
+            backgroundColor: rule.active
+              ? theme.successSoft
+              : theme.surfaceElevated,
+          }}
         >
           <Text
-            className={cn(
-              "text-xs font-semibold",
-              rule.active ? "text-success" : "text-foreground/70",
-            )}
+            className="text-xs font-semibold"
+            style={{
+              color: rule.active ? theme.success : theme.mutedForeground,
+            }}
           >
             {rule.active ? "Ativa" : "Inativa"}
           </Text>
@@ -339,17 +389,25 @@ function FixedExpenseCard({
       </View>
 
       <View className="flex-row items-baseline justify-between">
-        <Text className="text-2xl font-bold text-foreground">
-          {formatCurrency(rule.amountCents)}
-          <Text className="text-xs font-normal text-foreground/60">/mês</Text>
+        <Text
+          className="text-2xl font-bold"
+          style={{ color: theme.foreground }}
+        >
+          {maskCurrency(formatCurrency(rule.amountCents))}
+          <Text
+            className="text-xs font-normal"
+            style={{ color: theme.mutedForeground }}
+          >
+            /mês
+          </Text>
         </Text>
 
         <View className="items-end gap-y-0.5">
-          <Text className="text-xs text-foreground/65">
+          <Text className="text-xs" style={{ color: theme.mutedForeground }}>
             Início: {formatDisplayDate(rule.startDate)}
           </Text>
           {!rule.active && rule.endDate ? (
-            <Text className="text-xs text-foreground/55">
+            <Text className="text-xs" style={{ color: theme.mutedForeground }}>
               Pausada em: {formatDisplayDate(rule.endDate)}
             </Text>
           ) : null}
@@ -366,13 +424,18 @@ function FixedExpenseCard({
         />
         <Button
           label={rule.active ? "Pausar" : "Reativar"}
-          variant={rule.active ? "ghost" : "default"}
+          variant={rule.active ? "outline" : "default"}
           size="sm"
           onPress={() => onRequestToggle(rule)}
-          className={cn(
-            "flex-1",
-            rule.active && "border border-error/35 bg-error/10",
-          )}
+          className="flex-1"
+          style={
+            rule.active
+              ? {
+                  backgroundColor: theme.errorSoft,
+                  borderColor: theme.error,
+                }
+              : undefined
+          }
         />
       </View>
     </Card>
@@ -381,6 +444,7 @@ function FixedExpenseCard({
 
 export default function FixedExpensesScreen() {
   const router = useRouter();
+  const { theme } = usePreferences();
   const { fixedExpenses, isLoading, error, refresh, updateRule, toggleStatus } =
     useFixedExpenses();
   const { categories, loadPlansForService } = useCatalog();
@@ -460,7 +524,11 @@ export default function FixedExpensesScreen() {
 
   if (isLoading && fixedExpenses.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+      <SafeAreaView
+        className="flex-1"
+        style={{ backgroundColor: theme.background }}
+        edges={["bottom"]}
+      >
         <LoadingState message="Carregando gastos fixos..." />
       </SafeAreaView>
     );
@@ -468,7 +536,11 @@ export default function FixedExpensesScreen() {
 
   if (error && fixedExpenses.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-background p-4" edges={["bottom"]}>
+      <SafeAreaView
+        className="flex-1 p-4"
+        style={{ backgroundColor: theme.background }}
+        edges={["bottom"]}
+      >
         <ErrorState
           title="Erro ao carregar gastos fixos"
           message={error.message}
@@ -479,7 +551,11 @@ export default function FixedExpensesScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: theme.background }}
+      edges={["bottom"]}
+    >
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 100 }}
@@ -487,16 +563,23 @@ export default function FixedExpensesScreen() {
           <RefreshControl
             refreshing={isLoading && fixedExpenses.length > 0}
             onRefresh={() => void refresh()}
-            tintColor={COLORS.primary}
-            colors={[COLORS.primary]}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
           />
         }
       >
         {actionError ? (
-          <Card className="border-error/40 bg-error/10 py-3.5">
+          <Card
+            style={{
+              backgroundColor: theme.errorSoft,
+              borderColor: theme.error,
+            }}
+            className="py-3.5"
+          >
             <Text
               accessibilityRole="alert"
-              className="text-sm font-medium text-error"
+              className="text-sm font-medium"
+              style={{ color: theme.error }}
             >
               {actionError}
             </Text>
@@ -507,18 +590,24 @@ export default function FixedExpensesScreen() {
           <EmptyState
             title="Nenhum gasto fixo cadastrado"
             description="Cadastre suas assinaturas e contas recorrentes para gerar lançamentos mensais automaticamente."
-            icon={<Repeat size={36} color={COLORS.primary} variant="Bulk" />}
+            icon={<Repeat size={36} color={theme.primary} variant="Bulk" />}
             actionLabel="Cadastrar gasto fixo"
             onAction={handleOpenAddFixed}
           />
         ) : (
           <>
             <View className="gap-y-3">
-              <Text className="text-sm font-semibold uppercase tracking-wide text-foreground/70">
+              <Text
+                className="text-sm font-semibold uppercase tracking-wide"
+                style={{ color: theme.mutedForeground }}
+              >
                 Ativas ({activeRules.length})
               </Text>
               {activeRules.length === 0 ? (
-                <Text className="text-sm text-foreground/60">
+                <Text
+                  className="text-sm"
+                  style={{ color: theme.mutedForeground }}
+                >
                   Nenhuma assinatura ativa no momento.
                 </Text>
               ) : (
@@ -535,7 +624,10 @@ export default function FixedExpensesScreen() {
 
             {inactiveRules.length > 0 ? (
               <View className="gap-y-3 pt-2">
-                <Text className="text-sm font-semibold uppercase tracking-wide text-foreground/60">
+                <Text
+                  className="text-sm font-semibold uppercase tracking-wide"
+                  style={{ color: theme.mutedForeground }}
+                >
                   Inativas ({inactiveRules.length})
                 </Text>
                 {inactiveRules.map((rule) => (
@@ -558,7 +650,7 @@ export default function FixedExpensesScreen() {
           onPress={handleOpenAddFixed}
           accessibilityLabel="Cadastrar novo gasto fixo"
         >
-          <Add size={20} color={COLORS.foreground} variant="Linear" />
+          <Add size={20} color={theme.primaryForeground} variant="Linear" />
         </Button>
       </View>
 

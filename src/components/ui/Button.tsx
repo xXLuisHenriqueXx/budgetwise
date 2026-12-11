@@ -4,23 +4,25 @@ import {
   Pressable,
   Text,
   type PressableProps,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-import { COLORS } from "@/theme/tokens";
+import { usePreferences } from "@/providers/PreferencesProvider";
 
 const ButtonVariants = cva(
   "flex-row items-center justify-center gap-x-2 rounded-2xl",
   {
     variants: {
       variant: {
-        default: "bg-primary",
-        outline: "bg-card border border-foreground/15",
-        secondary: "bg-foreground",
-        ghost: "bg-transparent",
-        destructive: "bg-error",
+        default: "",
+        outline: "border",
+        secondary: "",
+        ghost: "",
+        destructive: "",
       },
       size: {
         default: "min-h-12 px-5 py-3",
@@ -35,15 +37,8 @@ const ButtonVariants = cva(
   },
 );
 
-const ButtonTextVariants = cva("text-base font-semibold", {
+const ButtonTextVariants = cva("font-semibold", {
   variants: {
-    variant: {
-      default: "text-foreground",
-      outline: "text-foreground",
-      secondary: "text-background",
-      ghost: "text-foreground",
-      destructive: "text-background",
-    },
     size: {
       default: "text-base",
       sm: "text-sm",
@@ -51,7 +46,6 @@ const ButtonTextVariants = cva("text-base font-semibold", {
     },
   },
   defaultVariants: {
-    variant: "default",
     size: "default",
   },
 });
@@ -70,7 +64,8 @@ const Button = React.forwardRef<
   (
     {
       className,
-      variant,
+      style,
+      variant = "default",
       size,
       label,
       loading = false,
@@ -84,11 +79,28 @@ const Button = React.forwardRef<
     },
     ref,
   ) => {
+    const { theme } = usePreferences();
     const isDisabled = Boolean(disabled || loading);
-    const spinnerColor =
-      variant === "secondary" || variant === "destructive"
-        ? COLORS.background
-        : COLORS.foreground;
+
+    const containerColors: ViewStyle =
+      variant === "outline"
+        ? { backgroundColor: theme.surface, borderColor: theme.border }
+        : variant === "secondary"
+          ? { backgroundColor: theme.foreground }
+          : variant === "ghost"
+            ? { backgroundColor: "transparent" }
+            : variant === "destructive"
+              ? { backgroundColor: theme.error }
+              : { backgroundColor: theme.primary };
+
+    const textColor =
+      variant === "outline" || variant === "ghost"
+        ? theme.foreground
+        : variant === "secondary"
+          ? theme.background
+          : variant === "destructive"
+            ? theme.errorForeground
+            : theme.primaryForeground;
 
     return (
       <Pressable
@@ -106,20 +118,32 @@ const Button = React.forwardRef<
           isDisabled && "opacity-50",
           className,
         )}
+        style={(state) => {
+          const resolvedStyle =
+            typeof style === "function" ? style(state) : style;
+          return [
+            containerColors,
+            resolvedStyle,
+            state.pressed && { opacity: 0.85 },
+          ] as StyleProp<ViewStyle>;
+        }}
         android_ripple={
           android_ripple ?? {
-            color: "rgba(255, 255, 255, 0.15)",
+            color: "rgba(127, 127, 127, 0.2)",
             borderless: false,
           }
         }
         {...props}
       >
         {loading ? (
-          <ActivityIndicator color={spinnerColor} size="small" />
+          <ActivityIndicator color={textColor} size="small" />
         ) : label ? (
           <>
             {children}
-            <Text className={ButtonTextVariants({ variant, size })}>
+            <Text
+              className={ButtonTextVariants({ size })}
+              style={{ color: textColor }}
+            >
               {label}
             </Text>
           </>
