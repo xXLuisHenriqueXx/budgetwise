@@ -14,5 +14,6 @@ const Card = React.forwardRef<React.ComponentRef<typeof View>, ViewProps>(
     );
   },
 );
+Card.displayName = "Card";
 
 export { Card };
