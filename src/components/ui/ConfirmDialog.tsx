@@ -38,7 +38,7 @@ export function ConfirmDialog({
     >
       <View
         className="flex-1 items-center justify-center px-6"
-        style={{ backgroundColor: theme.overlay }}
+        style={{ flex: 1, backgroundColor: theme.overlay }}
       >
         <Pressable
           className="absolute inset-0"

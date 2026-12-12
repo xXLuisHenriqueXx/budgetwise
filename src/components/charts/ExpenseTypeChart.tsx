@@ -37,7 +37,9 @@ export function ExpenseTypeChart({ items, totalCents }: ExpenseTypeChartProps) {
   };
 
   const fixedWidthPercent =
-    totalCents > 0 ? Math.min(100, Math.max(0, fixedItem.percentage)) : 0;
+    totalCents > 0 && Number.isFinite(fixedItem.percentage)
+      ? Math.min(100, Math.max(0, fixedItem.percentage))
+      : 0;
   const variableWidthPercent =
     totalCents > 0 ? Math.max(0, 100 - fixedWidthPercent) : 0;
 
@@ -55,6 +57,7 @@ export function ExpenseTypeChart({ items, totalCents }: ExpenseTypeChartProps) {
 
       <View
         className="overflow-hidden rounded-full"
+        style={{ width: "100%", height: BAR_HEIGHT }}
         accessibilityLabel={`Fixos ${fixedItem.percentage} por cento e Dia a dia ${variableItem.percentage} por cento`}
       >
         <Svg

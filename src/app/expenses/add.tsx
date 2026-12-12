@@ -249,8 +249,7 @@ export default function AddExpenseScreen() {
   if (isLoadingCatalog) {
     return (
       <SafeAreaView
-        className="flex-1"
-        style={{ backgroundColor: theme.background }}
+        style={{ flex: 1, backgroundColor: theme.background }}
         edges={["bottom"]}
       >
         <LoadingState message="Carregando categorias e catálogo..." />
@@ -261,8 +260,7 @@ export default function AddExpenseScreen() {
   if (catalogError) {
     return (
       <SafeAreaView
-        className="flex-1 p-4"
-        style={{ backgroundColor: theme.background }}
+        style={{ flex: 1, padding: 16, backgroundColor: theme.background }}
         edges={["bottom"]}
       >
         <ErrorState
@@ -277,18 +275,22 @@ export default function AddExpenseScreen() {
 
   return (
     <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: theme.background }}
+      style={{ flex: 1, backgroundColor: theme.background }}
       edges={["bottom"]}
     >
       <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
       >
         <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 28 }}
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: 16,
+            gap: 16,
+            paddingBottom: 28,
+            flexGrow: 1,
+          }}
           keyboardShouldPersistTaps="handled"
         >
           <View className="flex-row gap-x-2.5">

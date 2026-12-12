@@ -140,18 +140,22 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: theme.background }}
+      style={{ flex: 1, backgroundColor: theme.background }}
       edges={["bottom"]}
     >
       <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
       >
         <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: 16,
+            gap: 16,
+            paddingBottom: 40,
+            flexGrow: 1,
+          }}
           keyboardShouldPersistTaps="handled"
         >
           {prefFeedback || statusMessage ? (

@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { DatabaseProvider } from "@/providers/DatabaseProvider";
@@ -22,7 +23,7 @@ function AppNavigator() {
           headerShadowVisible: false,
           headerBackButtonDisplayMode: "minimal",
           animation: "slide_from_right",
-          contentStyle: { backgroundColor: theme.background },
+          contentStyle: { flex: 1, backgroundColor: theme.background },
         }}
       >
         <Stack.Screen
@@ -69,12 +70,14 @@ function AppNavigator() {
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <DatabaseProvider>
-        <PreferencesProvider>
-          <AppNavigator />
-        </PreferencesProvider>
-      </DatabaseProvider>
+    <SafeAreaProvider style={{ flex: 1 }}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <DatabaseProvider>
+          <PreferencesProvider>
+            <AppNavigator />
+          </PreferencesProvider>
+        </DatabaseProvider>
+      </GestureHandlerRootView>
     </SafeAreaProvider>
   );
 }
