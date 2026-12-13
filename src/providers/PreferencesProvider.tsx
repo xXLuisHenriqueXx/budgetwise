@@ -9,11 +9,16 @@ import {
 } from "react";
 import { useColorScheme } from "react-native";
 
-import type { ThemePreference } from "@/domain/types";
+import type { NotificationDaysBefore, ThemePreference } from "@/domain/types";
 import {
   DEFAULT_APP_PREFERENCES,
   getAppPreferences,
   setMonthlyBudgetLimit as persistMonthlyBudgetLimit,
+  setNotificationsDaysBefore as persistNotificationsDaysBefore,
+  setNotificationsEnabled as persistNotificationsEnabled,
+  setNotificationsIncludeVariable as persistNotificationsIncludeVariable,
+  setNotificationsOnboardingSeen as persistNotificationsOnboardingSeen,
+  setNotificationsTime as persistNotificationsTime,
   setPrivacyMode as persistPrivacyMode,
   setThemePreference as persistThemePreference,
 } from "@/services/settings/settingsService";
@@ -27,11 +32,23 @@ export interface PreferencesContextValue {
   isDark: boolean;
   isPrivacyMode: boolean;
   monthlyBudgetLimitCents: number | null;
+  notificationsOnboardingSeen: boolean;
+  notificationsEnabled: boolean;
+  notificationsDaysBefore: NotificationDaysBefore;
+  notificationsTime: string;
+  notificationsIncludeVariable: boolean;
   isLoaded: boolean;
   setThemePreference: (theme: ThemePreference) => Promise<void>;
   setPrivacyMode: (enabled: boolean) => Promise<void>;
   togglePrivacyMode: () => Promise<void>;
   setMonthlyBudgetLimit: (limitCents: number | null) => Promise<void>;
+  setNotificationsOnboardingSeen: (seen: boolean) => Promise<void>;
+  setNotificationsEnabled: (enabled: boolean) => Promise<void>;
+  setNotificationsDaysBefore: (
+    daysBefore: NotificationDaysBefore,
+  ) => Promise<void>;
+  setNotificationsTime: (time: string) => Promise<void>;
+  setNotificationsIncludeVariable: (include: boolean) => Promise<void>;
   maskCurrency: (formatted: string) => string;
   reloadPreferences: () => Promise<void>;
 }
@@ -53,14 +70,39 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
   const [monthlyBudgetLimitCents, setMonthlyBudgetLimitState] = useState<
     number | null
   >(DEFAULT_APP_PREFERENCES.monthlyBudgetLimitCents);
+  const [notificationsOnboardingSeen, setNotificationsOnboardingSeenState] =
+    useState<boolean>(DEFAULT_APP_PREFERENCES.notificationsOnboardingSeen);
+  const [notificationsEnabled, setNotificationsEnabledState] =
+    useState<boolean>(DEFAULT_APP_PREFERENCES.notificationsEnabled);
+  const [notificationsDaysBefore, setNotificationsDaysBeforeState] =
+    useState<NotificationDaysBefore>(
+      DEFAULT_APP_PREFERENCES.notificationsDaysBefore,
+    );
+  const [notificationsTime, setNotificationsTimeState] = useState<string>(
+    DEFAULT_APP_PREFERENCES.notificationsTime,
+  );
+  const [notificationsIncludeVariable, setNotificationsIncludeVariableState] =
+    useState<boolean>(DEFAULT_APP_PREFERENCES.notificationsIncludeVariable);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const applyPreferences = useCallback(
+    (prefs: typeof DEFAULT_APP_PREFERENCES) => {
+      setThemePreferenceState(prefs.themePreference);
+      setIsPrivacyModeState(prefs.privacyMode);
+      setMonthlyBudgetLimitState(prefs.monthlyBudgetLimitCents);
+      setNotificationsOnboardingSeenState(prefs.notificationsOnboardingSeen);
+      setNotificationsEnabledState(prefs.notificationsEnabled);
+      setNotificationsDaysBeforeState(prefs.notificationsDaysBefore);
+      setNotificationsTimeState(prefs.notificationsTime);
+      setNotificationsIncludeVariableState(prefs.notificationsIncludeVariable);
+    },
+    [],
+  );
 
   const reloadPreferences = useCallback(async () => {
     const prefs = await getAppPreferences();
-    setThemePreferenceState(prefs.themePreference);
-    setIsPrivacyModeState(prefs.privacyMode);
-    setMonthlyBudgetLimitState(prefs.monthlyBudgetLimitCents);
-  }, []);
+    applyPreferences(prefs);
+  }, [applyPreferences]);
 
   useEffect(() => {
     let isMounted = true;
@@ -69,9 +111,7 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
       try {
         const prefs = await getAppPreferences();
         if (isMounted) {
-          setThemePreferenceState(prefs.themePreference);
-          setIsPrivacyModeState(prefs.privacyMode);
-          setMonthlyBudgetLimitState(prefs.monthlyBudgetLimitCents);
+          applyPreferences(prefs);
         }
       } catch (error) {
         console.error("Erro ao carregar preferências locais:", error);
@@ -87,7 +127,7 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [applyPreferences]);
 
   const isDark =
     themePreference === "dark" ||
@@ -119,6 +159,37 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
     [],
   );
 
+  const setNotificationsOnboardingSeen = useCallback(async (seen: boolean) => {
+    await persistNotificationsOnboardingSeen(seen);
+    setNotificationsOnboardingSeenState(seen);
+  }, []);
+
+  const setNotificationsEnabled = useCallback(async (enabled: boolean) => {
+    await persistNotificationsEnabled(enabled);
+    setNotificationsEnabledState(enabled);
+  }, []);
+
+  const setNotificationsDaysBefore = useCallback(
+    async (daysBefore: NotificationDaysBefore) => {
+      await persistNotificationsDaysBefore(daysBefore);
+      setNotificationsDaysBeforeState(daysBefore);
+    },
+    [],
+  );
+
+  const setNotificationsTime = useCallback(async (time: string) => {
+    await persistNotificationsTime(time);
+    setNotificationsTimeState(time);
+  }, []);
+
+  const setNotificationsIncludeVariable = useCallback(
+    async (include: boolean) => {
+      await persistNotificationsIncludeVariable(include);
+      setNotificationsIncludeVariableState(include);
+    },
+    [],
+  );
+
   const maskCurrency = useCallback(
     (formatted: string) => (isPrivacyMode ? MASKED_CURRENCY_TEXT : formatted),
     [isPrivacyMode],
@@ -131,11 +202,21 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
       isDark,
       isPrivacyMode,
       monthlyBudgetLimitCents,
+      notificationsOnboardingSeen,
+      notificationsEnabled,
+      notificationsDaysBefore,
+      notificationsTime,
+      notificationsIncludeVariable,
       isLoaded,
       setThemePreference,
       setPrivacyMode,
       togglePrivacyMode,
       setMonthlyBudgetLimit,
+      setNotificationsOnboardingSeen,
+      setNotificationsEnabled,
+      setNotificationsDaysBefore,
+      setNotificationsTime,
+      setNotificationsIncludeVariable,
       maskCurrency,
       reloadPreferences,
     }),
@@ -145,11 +226,21 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
       isDark,
       isPrivacyMode,
       monthlyBudgetLimitCents,
+      notificationsOnboardingSeen,
+      notificationsEnabled,
+      notificationsDaysBefore,
+      notificationsTime,
+      notificationsIncludeVariable,
       isLoaded,
       setThemePreference,
       setPrivacyMode,
       togglePrivacyMode,
       setMonthlyBudgetLimit,
+      setNotificationsOnboardingSeen,
+      setNotificationsEnabled,
+      setNotificationsDaysBefore,
+      setNotificationsTime,
+      setNotificationsIncludeVariable,
       maskCurrency,
       reloadPreferences,
     ],

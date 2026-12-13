@@ -12,10 +12,17 @@ export type ExpenseSortBy = "DATE_DESC" | "AMOUNT_DESC";
 
 export type ThemePreference = "light" | "dark" | "system";
 
+export type NotificationDaysBefore = 0 | 1 | 3;
+
 export type AppSettingKey =
   | "monthly_budget_limit_cents"
   | "privacy_mode"
-  | "theme_preference";
+  | "theme_preference"
+  | "notifications_onboarding_seen"
+  | "notifications_enabled"
+  | "notifications_days_before"
+  | "notifications_time"
+  | "notifications_include_variable";
 
 export interface AppSetting {
   key: AppSettingKey;
@@ -27,6 +34,11 @@ export interface AppPreferences {
   monthlyBudgetLimitCents: number | null;
   privacyMode: boolean;
   themePreference: ThemePreference;
+  notificationsOnboardingSeen: boolean;
+  notificationsEnabled: boolean;
+  notificationsDaysBefore: NotificationDaysBefore;
+  notificationsTime: string;
+  notificationsIncludeVariable: boolean;
 }
 
 export interface MonthDateRange {

@@ -37,6 +37,11 @@ const VALID_SETTING_KEYS = new Set<AppSettingKey>([
   "monthly_budget_limit_cents",
   "privacy_mode",
   "theme_preference",
+  "notifications_onboarding_seen",
+  "notifications_enabled",
+  "notifications_days_before",
+  "notifications_time",
+  "notifications_include_variable",
 ]);
 
 const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
