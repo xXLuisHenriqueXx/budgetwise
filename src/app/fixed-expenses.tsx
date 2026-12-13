@@ -12,7 +12,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { CurrencyInput } from "@/components/expenses/CurrencyInput";
 import {
@@ -72,6 +75,7 @@ function EditFixedExpenseModal({
   onSubmit,
 }: EditFixedExpenseModalProps) {
   const { theme } = usePreferences();
+  const insets = useSafeAreaInsets();
   const [planId, setPlanId] = useState<string | null>(rule.planId);
   const [customTitle, setCustomTitle] = useState(rule.customTitle ?? "");
   const [categoryId, setCategoryId] = useState(rule.categoryId);
@@ -132,22 +136,26 @@ function EditFixedExpenseModal({
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        className="flex-1 justify-end"
+        style={{
+          flex: 1,
+          justifyContent: "flex-end",
+          backgroundColor: theme.overlay,
+        }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ backgroundColor: theme.overlay }}
       >
         <Pressable
-          className="flex-1"
+          style={{ flex: 1 }}
           onPress={isSaving ? undefined : onClose}
           accessibilityRole="button"
           accessibilityLabel="Fechar edição de assinatura"
         />
 
         <View
-          className="max-h-[85%] rounded-t-3xl border-t p-5"
+          className="max-h-[85%] rounded-t-3xl border-t px-5 pt-5"
           style={{
             backgroundColor: theme.surface,
             borderColor: theme.border,
+            paddingBottom: Math.max(insets.bottom, 20),
           }}
           accessibilityViewIsModal
         >
@@ -465,6 +473,7 @@ function FixedExpenseCard({
 
 export default function FixedExpensesScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { theme } = usePreferences();
   const { fixedExpenses, isLoading, error, refresh, updateRule, toggleStatus } =
     useFixedExpenses();
@@ -544,11 +553,12 @@ export default function FixedExpensesScreen() {
     router.push("/expenses/add?mode=fixed" as Href);
   };
 
+  const bottomCtaOffset = Math.max(insets.bottom, 16);
+
   if (isLoading && fixedExpenses.length === 0) {
     return (
       <SafeAreaView
-        className="flex-1"
-        style={{ backgroundColor: theme.background }}
+        style={{ flex: 1, backgroundColor: theme.background }}
         edges={["bottom"]}
       >
         <LoadingState message="Carregando gastos fixos..." />
@@ -559,8 +569,7 @@ export default function FixedExpensesScreen() {
   if (error && fixedExpenses.length === 0) {
     return (
       <SafeAreaView
-        className="flex-1 p-4"
-        style={{ backgroundColor: theme.background }}
+        style={{ flex: 1, padding: 16, backgroundColor: theme.background }}
         edges={["bottom"]}
       >
         <ErrorState
@@ -574,22 +583,27 @@ export default function FixedExpensesScreen() {
 
   return (
     <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: theme.background }}
-      edges={["bottom"]}
+      style={{ flex: 1, backgroundColor: theme.background }}
+      edges={[]}
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 100 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading && fixedExpenses.length > 0}
-            onRefresh={() => void refresh()}
-            tintColor={theme.primary}
-            colors={[theme.primary]}
-          />
-        }
-      >
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: 16,
+            gap: 16,
+            paddingBottom: 96 + bottomCtaOffset,
+            flexGrow: 1,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading && fixedExpenses.length > 0}
+              onRefresh={() => void refresh()}
+              tintColor={theme.primary}
+              colors={[theme.primary]}
+            />
+          }
+        >
         {actionError ? (
           <View
             style={{
@@ -664,19 +678,27 @@ export default function FixedExpensesScreen() {
             ) : null}
           </>
         )}
-      </ScrollView>
+        </ScrollView>
 
-      <View className="absolute bottom-4 left-4 right-4">
-        <Button
-          label="Nova assinatura"
-          onPress={() => {
-            void triggerLightImpact();
-            handleOpenAddFixed();
+        <View
+          style={{
+            position: "absolute",
+            left: 16,
+            right: 16,
+            bottom: bottomCtaOffset,
           }}
-          accessibilityLabel="Cadastrar nova assinatura ou gasto fixo"
         >
-          <Add size={20} color={theme.primaryForeground} variant="Linear" />
-        </Button>
+          <Button
+            label="Nova assinatura"
+            onPress={() => {
+              void triggerLightImpact();
+              handleOpenAddFixed();
+            }}
+            accessibilityLabel="Cadastrar nova assinatura ou gasto fixo"
+          >
+            <Add size={20} color={theme.primaryForeground} variant="Linear" />
+          </Button>
+        </View>
       </View>
 
       {editingRule ? (

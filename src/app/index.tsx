@@ -15,7 +15,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { CategoryBreakdownChart } from "@/components/charts/CategoryBreakdownChart";
 import { ExpenseTypeChart } from "@/components/charts/ExpenseTypeChart";
@@ -48,6 +51,7 @@ import { triggerLightImpact, triggerSelectionHaptic } from "@/utils/haptics";
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { theme, isDark, isPrivacyMode, togglePrivacyMode, maskCurrency } =
     usePreferences();
 
@@ -429,14 +433,16 @@ export default function DashboardScreen() {
     [theme, maskCurrency],
   );
 
+  const bottomCtaOffset = Math.max(insets.bottom, 16);
+
   return (
     <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: theme.background }}
-      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.background }}
+      edges={["top"]}
     >
-      <View className="flex-1">
+      <View style={{ flex: 1 }}>
         <SectionList
+          style={{ flex: 1 }}
           sections={sections}
           keyExtractor={(item) => item.id}
           renderItem={renderExpenseItem}
@@ -447,7 +453,7 @@ export default function DashboardScreen() {
           ItemSeparatorComponent={() => <View className="h-3" />}
           contentContainerStyle={{
             paddingHorizontal: 16,
-            paddingBottom: 104,
+            paddingBottom: 96 + bottomCtaOffset,
             flexGrow: 1,
           }}
           keyboardShouldPersistTaps="handled"
@@ -461,7 +467,14 @@ export default function DashboardScreen() {
           }
         />
 
-        <View className="absolute bottom-4 left-4 right-4">
+        <View
+          style={{
+            position: "absolute",
+            left: 16,
+            right: 16,
+            bottom: bottomCtaOffset,
+          }}
+        >
           <Button
             label="Novo gasto"
             onPress={() => {

@@ -30,7 +30,10 @@ function buildDonutSegments(
 ): DonutSegment[] {
   return items.reduce<{ segments: DonutSegment[]; offsetFraction: number }>(
     (acc, item, index) => {
-      const fraction = item.totalCents / totalCents;
+      const rawFraction = totalCents > 0 ? item.totalCents / totalCents : 0;
+      const fraction = Number.isFinite(rawFraction)
+        ? Math.max(0, rawFraction)
+        : 0;
       const strokeLength = fraction * CIRCUMFERENCE;
       const strokeDashoffset = -acc.offsetFraction * CIRCUMFERENCE;
 

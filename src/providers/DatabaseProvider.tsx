@@ -13,6 +13,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { initializeDatabase } from "@/database/initialize";
 import { darkTheme, lightTheme } from "@/theme/tokens";
@@ -31,6 +32,7 @@ interface DatabaseProviderProps {
 
 export function DatabaseProvider({ children }: DatabaseProviderProps) {
   const colorScheme = useColorScheme();
+  const insets = useSafeAreaInsets();
   const bootTheme = colorScheme === "light" ? lightTheme : darkTheme;
 
   const [isReady, setIsReady] = useState(false);
@@ -77,7 +79,12 @@ export function DatabaseProvider({ children }: DatabaseProviderProps) {
       <DatabaseContext.Provider value={{ isReady, error, retry }}>
         <View
           className="flex-1 items-center justify-center gap-y-4 px-6"
-          style={{ backgroundColor: bootTheme.background }}
+          style={{
+            flex: 1,
+            backgroundColor: bootTheme.background,
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+          }}
         >
           <Text
             className="text-center text-xl font-semibold"
@@ -115,7 +122,12 @@ export function DatabaseProvider({ children }: DatabaseProviderProps) {
       <DatabaseContext.Provider value={{ isReady, error, retry }}>
         <View
           className="flex-1 items-center justify-center gap-y-3"
-          style={{ backgroundColor: bootTheme.background }}
+          style={{
+            flex: 1,
+            backgroundColor: bootTheme.background,
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+          }}
           accessibilityLabel="Preparando seus gastos"
         >
           <ActivityIndicator size="large" color={bootTheme.primary} />

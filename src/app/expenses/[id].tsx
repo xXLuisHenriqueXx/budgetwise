@@ -139,13 +139,18 @@ function ExpenseDetailForm({
   return (
     <>
       <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
       >
         <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: 16,
+            gap: 16,
+            paddingBottom: 40,
+            flexGrow: 1,
+          }}
           keyboardShouldPersistTaps="handled"
         >
           <View className="flex-row items-center justify-between px-0.5">
@@ -397,8 +402,7 @@ export default function ExpenseDetailScreen() {
   if (isLoading) {
     return (
       <SafeAreaView
-        className="flex-1"
-        style={{ backgroundColor: theme.background }}
+        style={{ flex: 1, backgroundColor: theme.background }}
         edges={["bottom"]}
       >
         <LoadingState message="Carregando detalhes do gasto..." />
@@ -409,8 +413,7 @@ export default function ExpenseDetailScreen() {
   if (error) {
     return (
       <SafeAreaView
-        className="flex-1 p-4"
-        style={{ backgroundColor: theme.background }}
+        style={{ flex: 1, padding: 16, backgroundColor: theme.background }}
         edges={["bottom"]}
       >
         <ErrorState
@@ -425,8 +428,7 @@ export default function ExpenseDetailScreen() {
   if (isNotFound || !expense) {
     return (
       <SafeAreaView
-        className="flex-1 p-4"
-        style={{ backgroundColor: theme.background }}
+        style={{ flex: 1, padding: 16, backgroundColor: theme.background }}
         edges={["bottom"]}
       >
         <EmptyState
@@ -441,8 +443,7 @@ export default function ExpenseDetailScreen() {
 
   return (
     <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: theme.background }}
+      style={{ flex: 1, backgroundColor: theme.background }}
       edges={["bottom"]}
     >
       <ExpenseDetailForm

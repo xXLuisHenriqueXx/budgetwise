@@ -4,7 +4,7 @@
 
 - **Versão alvo:** v1.0.0
 - **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, `expo-file-system` `58.0.17`, `expo-sharing` `58.0.24`, `expo-document-picker` `58.0.5`, `expo-haptics` `58.0.8`, TypeScript `6.0.3`)
-- **Branch atual:** `feature/ui-ux-polish` (baseada em `dev`)
+- **Branch atual:** `fix/android-ui-layout` (baseada em `dev`)
 
 ## Checklist de Fases
 
@@ -68,7 +68,9 @@
   - **Hierarquia do Dashboard (`/`):** Cabeçalho mais calmo sem subtítulo genérico, alvos de toque `>= 44–48px` em todos os botões e setas do `MonthSelector`, resumo mensal com `tabular-nums` e barra de limite sem borda vermelha pesada, `ExpenseTypeChart` sem cards aninhados redundantes e `ExpenseFiltersBar` recolhível sob o botão compacto `Filtros` com contador de ativos mantendo a busca sempre visível.
   - **Formulários e telas secundárias:** Valor em destaque (`CurrencyInput size="hero"`) no topo de `/expenses/add` e `/expenses/[id]`, `KeyboardAvoidingView` com botão principal de salvar acessível acima do teclado, área de exclusão visualmente separada com variante `destructiveSoft` + ícone `Trash` em `/expenses/[id]`, modal de edição de assinaturas com `KeyboardAvoidingView` e linguagem natural sem jargões técnicos em `/fixed-expenses`, `/settings` e `/backup` ("Dia a dia", "Guardar cópia de segurança", "Planilha do mês (Excel)", "Restaurar cópia salva").
   - **Auditoria final Unslop e integridade:** Removidos rótulos `uppercase tracking-wide` nos cabeçalhos de seção, bordas neon em banners/cards de erro e textos técnicos; zero alterações em migrations, repositories, serviços ou regras de negócio (`expo-doctor` 20/20, `tsc --noEmit` limpo, ESLint 0 erros/warnings, Jest 20/20 suites / 122 testes).
+- **Correção Android Edge-to-Edge e Layout (`fix/android-ui-layout`):**
+  - **Causa raiz principal:** `uniwind` intercepta `className` apenas em componentes importados de `"react-native"` e não transforma `className` em `SafeAreaView` importado de `"react-native-safe-area-context"`. Assim, `className="flex-1"` (e `p-4`) era ignorado em runtime em todas as 6 telas, fazendo o `SafeAreaView` colapsar para `insets.top + insets.bottom` e o botão absoluto `"Novo gasto"` ficar cortado logo abaixo da status bar.
+  - **Correções aplicadas:** Substituído `className` em todos os `<SafeAreaView>` por `style={{ flex: 1, backgroundColor: theme.background }}` explícito; garantidos `SafeAreaProvider style={{ flex: 1 }}`, `GestureHandlerRootView style={{ flex: 1 }}` e `contentStyle: { flex: 1, ... }` em `src/app/_layout.tsx`; adicionados `flex: 1` e `useSafeAreaInsets()` em `DatabaseProvider.tsx`; adicionados `style={{ flex: 1 }}` e `flexGrow: 1` em todas as `SectionList`/`ScrollView`; corrigido posicionamento inferior com `useSafeAreaInsets()` nos CTAs flutuantes (`/` e `/fixed-expenses`) e no modal de edição de assinaturas; ajustado `KeyboardAvoidingView` para `behavior={Platform.OS === "ios" ? "padding" : undefined}` no Android (`adjustResize`) e garantidas dimensões numéricas explícitas e proteção contra `NaN` nos gráficos SVG.
 - **Pendências / Próximos passos:**
-  - Revisar e fazer merge de `feature/ui-ux-polish` em `dev`.
-  - Executar `pnpm run prebuild` antes de gerar novo build nativo Android (pasta local `android/` ignorada pelo git foi gerada ainda no SDK 57).
+  - Testar o novo build Android na branch `fix/android-ui-layout` e fazer merge em `dev` após validação no aparelho.
   - Iniciar Etapa 06 (`release/v1.0.0`) para QA completo dos critérios de aceite da V1 e preparação da release.
