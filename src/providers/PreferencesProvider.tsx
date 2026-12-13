@@ -10,6 +10,7 @@ import {
 import { useColorScheme } from "react-native";
 
 import type { NotificationDaysBefore, ThemePreference } from "@/domain/types";
+import { rescheduleAllNotificationsBestEffort } from "@/services/notifications";
 import {
   DEFAULT_APP_PREFERENCES,
   getAppPreferences,
@@ -143,12 +144,14 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
   const setPrivacyMode = useCallback(async (enabled: boolean) => {
     await persistPrivacyMode(enabled);
     setIsPrivacyModeState(enabled);
+    void rescheduleAllNotificationsBestEffort();
   }, []);
 
   const togglePrivacyMode = useCallback(async () => {
     const next = !isPrivacyMode;
     await persistPrivacyMode(next);
     setIsPrivacyModeState(next);
+    void rescheduleAllNotificationsBestEffort();
   }, [isPrivacyMode]);
 
   const setMonthlyBudgetLimit = useCallback(
@@ -167,12 +170,14 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
   const setNotificationsEnabled = useCallback(async (enabled: boolean) => {
     await persistNotificationsEnabled(enabled);
     setNotificationsEnabledState(enabled);
+    void rescheduleAllNotificationsBestEffort();
   }, []);
 
   const setNotificationsDaysBefore = useCallback(
     async (daysBefore: NotificationDaysBefore) => {
       await persistNotificationsDaysBefore(daysBefore);
       setNotificationsDaysBeforeState(daysBefore);
+      void rescheduleAllNotificationsBestEffort();
     },
     [],
   );
@@ -180,12 +185,14 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
   const setNotificationsTime = useCallback(async (time: string) => {
     await persistNotificationsTime(time);
     setNotificationsTimeState(time);
+    void rescheduleAllNotificationsBestEffort();
   }, []);
 
   const setNotificationsIncludeVariable = useCallback(
     async (include: boolean) => {
       await persistNotificationsIncludeVariable(include);
       setNotificationsIncludeVariableState(include);
+      void rescheduleAllNotificationsBestEffort();
     },
     [],
   );

@@ -1,5 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -8,13 +10,43 @@ import {
   PreferencesProvider,
   usePreferences,
 } from "@/providers/PreferencesProvider";
-import { configureNotificationHandler } from "@/services/notifications/config";
+import {
+  configureNotificationHandler,
+  rescheduleAllNotificationsBestEffort,
+} from "@/services/notifications";
 import "../global.css";
 
 configureNotificationHandler();
 
+const FOREGROUND_RESCHEDULE_COOLDOWN_MS = 5_000;
+
 function AppNavigator() {
-  const { theme, isDark } = usePreferences();
+  const { theme, isDark, isLoaded, notificationsEnabled } = usePreferences();
+  const lastForegroundSyncRef = useRef(0);
+
+  useEffect(() => {
+    if (!isLoaded) {
+      return;
+    }
+
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active" || !notificationsEnabled) {
+        return;
+      }
+
+      const now = Date.now();
+      if (now - lastForegroundSyncRef.current < FOREGROUND_RESCHEDULE_COOLDOWN_MS) {
+        return;
+      }
+
+      lastForegroundSyncRef.current = now;
+      void rescheduleAllNotificationsBestEffort();
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [isLoaded, notificationsEnabled]);
 
   return (
     <>

@@ -31,3 +31,8 @@ export {
   type UseFrequentExpensesResult,
 } from "@/hooks/useFrequentExpenses";
 export { useMonth, type UseMonthResult } from "@/hooks/useMonth";
+export {
+  useNotifications,
+  type EnableNotificationsResult,
+  type UseNotificationsResult,
+} from "@/hooks/useNotifications";

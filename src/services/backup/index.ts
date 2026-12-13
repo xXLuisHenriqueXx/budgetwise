@@ -25,6 +25,7 @@ import type {
 import type { AppSetting, AppSettingKey, YearMonth } from "@/domain/types";
 import { ValidationError } from "@/services/errors";
 import { getMonthlyExpenses } from "@/services/expenses";
+import { rescheduleAllNotificationsBestEffort } from "@/services/notifications";
 import { validateYearMonth } from "@/services/validation";
 import { formatMonthlyExpensesToCsv } from "@/utils/csv";
 import { getTodayIsoDate, isValidIsoDate } from "@/utils/dates";
@@ -506,6 +507,8 @@ export async function importFullBackupJson(
   await runInTransaction(conn, async (tx) => {
     await backupRepository.restoreAllTables(tx, payload.data);
   });
+
+  await rescheduleAllNotificationsBestEffort(conn);
 
   return {
     categoriesCount: payload.data.categories.length,
