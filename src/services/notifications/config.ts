@@ -1,4 +1,8 @@
-import * as Notifications from "expo-notifications";
+import {
+  AndroidImportance,
+  setNotificationChannelAsync,
+  setNotificationHandler,
+} from "expo-notifications";
 import { Platform } from "react-native";
 
 export const NOTIFICATION_CHANNEL_ID = "due-reminders";
@@ -15,7 +19,7 @@ export function configureNotificationHandler(): void {
     return;
   }
 
-  Notifications.setNotificationHandler({
+  setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -36,9 +40,9 @@ export async function ensureAndroidNotificationChannel(): Promise<void> {
     return;
   }
 
-  await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
+  await setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
     name: NOTIFICATION_CHANNEL_NAME,
-    importance: Notifications.AndroidImportance.DEFAULT,
+    importance: AndroidImportance.DEFAULT,
     vibrationPattern: [0, 180, 100, 180],
     lightColor: "#5B42D8",
   });

@@ -53,18 +53,34 @@ export function useNotifications(): UseNotificationsResult {
   }, []);
 
   useEffect(() => {
-    void refreshPermissionStatus();
+    let isMounted = true;
+
+    async function loadInitialStatus() {
+      const state = await getNotificationPermissionStatus();
+      if (isMounted) {
+        setPermission(state);
+        setIsCheckingPermission(false);
+      }
+    }
+
+    void loadInitialStatus();
 
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
-        void refreshPermissionStatus();
+        void getNotificationPermissionStatus().then((state) => {
+          if (isMounted) {
+            setPermission(state);
+            setIsCheckingPermission(false);
+          }
+        });
       }
     });
 
     return () => {
+      isMounted = false;
       subscription.remove();
     };
-  }, [refreshPermissionStatus]);
+  }, []);
 
   const enableNotifications =
     useCallback(async (): Promise<EnableNotificationsResult> => {
