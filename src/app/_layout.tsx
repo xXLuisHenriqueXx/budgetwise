@@ -8,7 +8,10 @@ import {
   PreferencesProvider,
   usePreferences,
 } from "@/providers/PreferencesProvider";
+import { configureNotificationHandler } from "@/services/notifications/config";
 import "../global.css";
+
+configureNotificationHandler();
 
 function AppNavigator() {
   const { theme, isDark } = usePreferences();
