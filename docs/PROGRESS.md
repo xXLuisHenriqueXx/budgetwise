@@ -3,8 +3,8 @@
 ## Status Geral
 
 - **Versão alvo:** v1.0.0
-- **Expo SDK atual:** `58.1.2` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.0.35`, `expo-sqlite` `58.0.18`, `expo-crypto` `58.0.9`, `expo-file-system` `58.0.17`, `expo-sharing` `58.0.24`, `expo-document-picker` `58.0.5`, `expo-haptics` `58.0.8`, TypeScript `6.0.3`)
-- **Branch atual:** `fix/android-ui-layout` (baseada em `dev`)
+- **Expo SDK atual:** `58.1.3` (React Native `0.88.2`, React `19.3.0`, Expo Router `58.1.0`, `expo-sqlite` `58.0.19`, `expo-crypto` `58.0.9`, `expo-file-system` `58.0.18`, `expo-sharing` `58.0.24`, `expo-document-picker` `58.0.5`, `expo-haptics` `58.0.8`, `expo-notifications` `58.1.11`, TypeScript `6.0.3`)
+- **Branch atual:** `feature/offline-notifications` (baseada em `dev`)
 
 ## Checklist de Fases
 
@@ -17,7 +17,7 @@
 - [x] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
 - [x] 05c — Polimento de UX diário: atalhos "Mais usados", lista por dia com ordenação/período, modo privacidade, calculadora no valor, média diária, observações, teto mensal e tema escuro
 - [x] 05d — Polimento visual e UX mobile-first (referências Mobbin + fundamentos UI/UX + revisão Unslop)
-- [ ] 05e — Lembretes locais offline de vencimento (tela de primeiro acesso, reconciliação idempotente e controles em Preferências)
+- [x] 05e — Lembretes locais offline de vencimento (tela de primeiro acesso, reconciliação idempotente e controles em Preferências)
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas
@@ -72,6 +72,12 @@
 - **Correção Android Edge-to-Edge e Layout (`fix/android-ui-layout`):**
   - **Causa raiz principal:** `uniwind` intercepta `className` apenas em componentes importados de `"react-native"` e não transforma `className` em `SafeAreaView` importado de `"react-native-safe-area-context"`. Assim, `className="flex-1"` (e `p-4`) era ignorado em runtime em todas as 6 telas, fazendo o `SafeAreaView` colapsar para `insets.top + insets.bottom` e o botão absoluto `"Novo gasto"` ficar cortado logo abaixo da status bar.
   - **Correções aplicadas:** Substituído `className` em todos os `<SafeAreaView>` por `style={{ flex: 1, backgroundColor: theme.background }}` explícito; garantidos `SafeAreaProvider style={{ flex: 1 }}`, `GestureHandlerRootView style={{ flex: 1 }}` e `contentStyle: { flex: 1, ... }` em `src/app/_layout.tsx`; adicionados `flex: 1` e `useSafeAreaInsets()` em `DatabaseProvider.tsx`; adicionados `style={{ flex: 1 }}` e `flexGrow: 1` em todas as `SectionList`/`ScrollView`; corrigido posicionamento inferior com `useSafeAreaInsets()` nos CTAs flutuantes (`/` e `/fixed-expenses`) e no modal de edição de assinaturas; ajustado `KeyboardAvoidingView` para `behavior={Platform.OS === "ios" ? "padding" : undefined}` no Android (`adjustResize`) e garantidas dimensões numéricas explícitas e proteção contra `NaN` nos gráficos SVG.
+- **Etapa 05e — Lembretes Locais Offline de Vencimento (`feature/offline-notifications`):**
+  - **Configuração nativa (`expo-notifications ~58.1.11`):** Instalado via `expo install`, plugin configurado em array válido em `app.json` (`["expo-notifications", { color: "#5B42D8", defaultChannel: "due-reminders", enableRemoteNotifications: false }]`) sem `cmakeVersion` nem `expo-build-properties`, alinhamento de patches SDK 58 via `expo install --fix`, handler global em primeiro plano (`configureNotificationHandler`) e canal Android dedicado `due-reminders` (`Lembretes de vencimento`).
+  - **Preferências e planejador puro (sem nova migration):** Reutilizada a tabela `app_settings` com 5 novas chaves (`notifications_onboarding_seen`, `notifications_enabled`, `notifications_days_before`, `notifications_time`, `notifications_include_variable`) expostas em `settingsService`, `PreferencesProvider` e incluídas na validação de backup v2. Criado motor puro `src/utils/notificationPlanner.ts` com horizonte de 60 dias, cálculo de gastos fixos ativos (com clamp dia 31 -> fevereiro, respeito a `end_date` e `fixed_expense_skips`), gastos variáveis futuros opcionais, agrupamento diário anti-spam, modo privacidade sem valores em reais e limite seguro de 45 agendamentos.
+  - **Reconciliação idempotente e hook:** Criados `src/services/notifications/notificationService.ts` (`getNotificationPermissionStatus`, `requestNotificationPermission`, `openSystemNotificationSettings`, `rescheduleAllNotifications` com trigger `SchedulableTriggerInputTypes.DATE` + `channelId: "due-reminders"`, e `sendTestNotification`) e `src/hooks/useNotifications.ts`. Conectada reconciliação automática best-effort após CRUD de gastos fixos, CRUD de gastos, restauração de backup, alteração de preferências/privacidade e retorno do app ao primeiro plano (`AppState`).
+  - **UI de primeiro acesso e Preferências:** Criada tela `src/app/notifications-onboarding.tsx` (exibida uma única vez quando `notifications_onboarding_seen === false`, usando `SafeAreaView` de `react-native-safe-area-context` com `style={{ flex: 1 }}`, benefícios com ícones `iconsax` e haptics) e seção "Lembretes de vencimento" em `src/app/settings.tsx` com switch principal, card para reativar permissão negada (`Abrir ajustes do celular`), chips de antecedência (`No dia`, `1 dia antes`, `3 dias antes`) e horário (`08:00`–`20:00`), switch de gastos avulsos futuros e botão `"Enviar lembrete de teste"`.
+  - **Testes e validações:** Adicionados `src/utils/__tests__/notificationPlanner.test.ts` (6 cenários) e `src/services/notifications/__tests__/notificationService.test.ts` (4 cenários). `expo-doctor` 20/20, `tsc --noEmit` limpo, ESLint 0 erros/warnings e Jest 22/22 suites / 132 testes passando.
 - **Pendências / Próximos passos:**
-  - Testar o novo build Android na branch `fix/android-ui-layout` e fazer merge em `dev` após validação no aparelho.
+  - Testar lembretes locais e tela de primeiro acesso em build nativo Android (`pnpm run prebuild` + `pnpm run android`) na branch `feature/offline-notifications` e fazer merge em `dev` após aprovação.
   - Iniciar Etapa 06 (`release/v1.0.0`) para QA completo dos critérios de aceite da V1 e preparação da release.

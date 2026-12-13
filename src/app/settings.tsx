@@ -6,6 +6,7 @@ import {
   Eye,
   EyeSlash,
   Moon,
+  Notification,
   Wallet2,
 } from "iconsax-react-nativejs";
 import { useState } from "react";
@@ -21,8 +22,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CurrencyInput } from "@/components/expenses/CurrencyInput";
 import { Button, Card, Chip, ConfirmDialog } from "@/components/ui";
-import type { ThemePreference, YearMonth } from "@/domain/types";
-import { useBackup } from "@/hooks";
+import type {
+  NotificationDaysBefore,
+  ThemePreference,
+  YearMonth,
+} from "@/domain/types";
+import { useBackup, useNotifications } from "@/hooks";
 import { usePreferences } from "@/providers/PreferencesProvider";
 import { RADII, TABULAR_NUMS_STYLE } from "@/theme/tokens";
 import { formatCurrency } from "@/utils/currency";
@@ -42,6 +47,23 @@ const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Escuro" },
 ];
 
+const DAYS_BEFORE_OPTIONS: readonly {
+  value: NotificationDaysBefore;
+  label: string;
+}[] = [
+  { value: 0, label: "No dia" },
+  { value: 1, label: "1 dia antes" },
+  { value: 3, label: "3 dias antes" },
+];
+
+const TIME_OPTIONS: readonly string[] = [
+  "08:00",
+  "09:00",
+  "12:00",
+  "18:00",
+  "20:00",
+];
+
 export default function SettingsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ yearMonth?: string }>();
@@ -56,11 +78,29 @@ export default function SettingsScreen() {
     themePreference,
     isPrivacyMode,
     monthlyBudgetLimitCents,
+    notificationsEnabled,
+    notificationsDaysBefore,
+    notificationsTime,
+    notificationsIncludeVariable,
     setThemePreference,
     setPrivacyMode,
     setMonthlyBudgetLimit,
+    setNotificationsDaysBefore,
+    setNotificationsTime,
+    setNotificationsIncludeVariable,
     reloadPreferences,
   } = usePreferences();
+
+  const {
+    permissionStatus,
+    canAskAgain,
+    isRequestingPermission,
+    isSendingTest,
+    enableNotifications,
+    disableNotifications,
+    sendTest,
+    openSystemSettings,
+  } = useNotifications();
 
   const [limitDraftCents, setLimitDraftCents] = useState<number>(
     monthlyBudgetLimitCents ?? 0,
@@ -134,6 +174,51 @@ export default function SettingsScreen() {
     await reloadPreferences();
     void triggerSuccessHaptic();
   };
+
+  const handleToggleNotifications = async (nextValue: boolean) => {
+    setPrefFeedback(null);
+    setPrefError(null);
+
+    if (!nextValue) {
+      void triggerSelectionHaptic();
+      await disableNotifications();
+      setPrefFeedback("Lembretes de vencimento desativados.");
+      return;
+    }
+
+    const result = await enableNotifications();
+    if (result.granted) {
+      void triggerSuccessHaptic();
+      setPrefFeedback("Lembretes de vencimento ativados.");
+    } else {
+      void triggerWarningHaptic();
+      setPrefError(
+        "Permissão de notificações não concedida. Ative nos ajustes do celular para receber avisos.",
+      );
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    setPrefFeedback(null);
+    setPrefError(null);
+    void triggerLightImpact();
+
+    const result = await sendTest();
+    if (result.ok) {
+      void triggerSuccessHaptic();
+      setPrefFeedback(
+        "Lembrete de teste enviado! Ele vai aparecer em instantes.",
+      );
+    } else {
+      void triggerWarningHaptic();
+      setPrefError(
+        result.error ?? "Não foi possível enviar o lembrete de teste.",
+      );
+    }
+  };
+
+  const isNotificationPermissionBlocked =
+    permissionStatus === "denied" && !canAskAgain;
 
   const isAnyBackupBusy =
     isExportingJson || isExportingCsv || isPickingFile || isRestoring;
@@ -310,6 +395,168 @@ export default function SettingsScreen() {
               }}
               thumbColor={theme.primaryForeground}
             />
+          </Card>
+
+          <Card className="gap-y-4">
+            <View className="flex-row items-center justify-between gap-x-3">
+              <View className="flex-1 flex-row items-center gap-x-3">
+                <Notification size={22} color={theme.primary} variant="Bulk" />
+                <View className="flex-1 gap-y-0.5">
+                  <Text
+                    className="text-base font-semibold"
+                    style={{ color: theme.foreground }}
+                  >
+                    Lembretes de vencimento
+                  </Text>
+                  <Text
+                    className="text-xs leading-4"
+                    style={{ color: theme.mutedForeground }}
+                  >
+                    Avisa antes das suas assinaturas e contas vencerem
+                  </Text>
+                </View>
+              </View>
+
+              <Switch
+                value={notificationsEnabled}
+                disabled={isRequestingPermission}
+                onValueChange={(value) => void handleToggleNotifications(value)}
+                accessibilityLabel="Ativar lembretes de vencimento"
+                trackColor={{
+                  false: theme.surfaceElevated,
+                  true: theme.primary,
+                }}
+                thumbColor={theme.primaryForeground}
+              />
+            </View>
+
+            {isNotificationPermissionBlocked ? (
+              <View
+                className="gap-y-3 p-3.5"
+                style={{
+                  backgroundColor: theme.background,
+                  borderRadius: RADII.inner,
+                }}
+              >
+                <Text
+                  className="text-xs leading-5"
+                  style={{ color: theme.mutedForeground }}
+                >
+                  As notificações estão desativadas nas configurações do
+                  celular. Abra os ajustes do aparelho para liberar os avisos do
+                  BudgetWise.
+                </Text>
+                <Button
+                  label="Abrir ajustes do celular"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    void triggerSelectionHaptic();
+                    void openSystemSettings();
+                  }}
+                />
+              </View>
+            ) : null}
+
+            {notificationsEnabled ? (
+              <View className="gap-y-4 pt-1">
+                <View className="gap-y-2">
+                  <Text
+                    className="text-xs font-medium"
+                    style={{ color: theme.mutedForeground }}
+                  >
+                    Quando avisar
+                  </Text>
+                  <View className="flex-row gap-x-2">
+                    {DAYS_BEFORE_OPTIONS.map((option) => (
+                      <Chip
+                        key={option.value}
+                        label={option.label}
+                        selected={notificationsDaysBefore === option.value}
+                        onPress={() => {
+                          void triggerSelectionHaptic();
+                          setPrefFeedback(null);
+                          setPrefError(null);
+                          void setNotificationsDaysBefore(option.value);
+                        }}
+                        className="flex-1"
+                      />
+                    ))}
+                  </View>
+                </View>
+
+                <View className="gap-y-2">
+                  <Text
+                    className="text-xs font-medium"
+                    style={{ color: theme.mutedForeground }}
+                  >
+                    Horário do lembrete
+                  </Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    {TIME_OPTIONS.map((timeOption) => (
+                      <Chip
+                        key={timeOption}
+                        label={timeOption}
+                        selected={notificationsTime === timeOption}
+                        onPress={() => {
+                          void triggerSelectionHaptic();
+                          setPrefFeedback(null);
+                          setPrefError(null);
+                          void setNotificationsTime(timeOption);
+                        }}
+                      />
+                    ))}
+                  </View>
+                </View>
+
+                <View
+                  className="flex-row items-center justify-between gap-x-3 px-3.5 py-3"
+                  style={{
+                    backgroundColor: theme.background,
+                    borderRadius: RADII.inner,
+                  }}
+                >
+                  <View className="flex-1 gap-y-0.5">
+                    <Text
+                      className="text-sm font-medium"
+                      style={{ color: theme.foreground }}
+                    >
+                      Avisar também gastos avulsos futuros
+                    </Text>
+                    <Text
+                      className="text-xs leading-4"
+                      style={{ color: theme.mutedForeground }}
+                    >
+                      Inclui contas ou compras registradas com data futura.
+                    </Text>
+                  </View>
+
+                  <Switch
+                    value={notificationsIncludeVariable}
+                    onValueChange={(value) => {
+                      void triggerSelectionHaptic();
+                      setPrefFeedback(null);
+                      setPrefError(null);
+                      void setNotificationsIncludeVariable(value);
+                    }}
+                    accessibilityLabel="Avisar também gastos avulsos futuros"
+                    trackColor={{
+                      false: theme.surfaceElevated,
+                      true: theme.primary,
+                    }}
+                    thumbColor={theme.primaryForeground}
+                  />
+                </View>
+
+                <Button
+                  label="Enviar lembrete de teste"
+                  variant="outline"
+                  size="sm"
+                  loading={isSendingTest}
+                  onPress={() => void handleSendTestNotification()}
+                />
+              </View>
+            ) : null}
           </Card>
 
           <Card className="gap-y-3.5">

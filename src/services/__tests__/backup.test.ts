@@ -209,7 +209,7 @@ describe("backup and export service", () => {
       expect(augAfter[0].notes).toBe("Compras mensais");
 
       const restoredPrefs = await getAppPreferences(handle.db);
-      expect(restoredPrefs).toEqual({
+      expect(restoredPrefs).toMatchObject({
         monthlyBudgetLimitCents: 300000,
         privacyMode: true,
         themePreference: "dark",

@@ -22,6 +22,7 @@ import type {
   YearMonth,
 } from "@/domain/types";
 import { NotFoundError, ValidationError } from "@/services/errors";
+import { rescheduleAllNotificationsBestEffort } from "@/services/notifications";
 import {
   validateCreateFixedExpenseInput,
   validateIsoDateField,
@@ -166,7 +167,7 @@ export async function createFixedExpense(
 
   const now = new Date().toISOString();
 
-  return runInTransaction(conn, async (tx) => {
+  const created = await runInTransaction(conn, async (tx) => {
     const service = await catalogRepository.findServiceById(tx, input.serviceId);
     if (!service) {
       throw new ValidationError({
@@ -277,6 +278,9 @@ export async function createFixedExpense(
 
     return record;
   });
+
+  await rescheduleAllNotificationsBestEffort(conn);
+  return created;
 }
 
 /**
@@ -295,7 +299,7 @@ export async function updateFixedExpense(
 
   const now = new Date().toISOString();
 
-  return runInTransaction(conn, async (tx) => {
+  const updated = await runInTransaction(conn, async (tx) => {
     const existing = await fixedExpenseRepository.findById(tx, id);
     if (!existing) {
       throw new NotFoundError("Gasto fixo não encontrado.");
@@ -424,6 +428,9 @@ export async function updateFixedExpense(
       updatedAt: now,
     };
   });
+
+  await rescheduleAllNotificationsBestEffort(conn);
+  return updated;
 }
 
 /**
@@ -444,7 +451,7 @@ export async function toggleFixedExpenseStatus(
   const conn = db ?? (await getDatabase());
   const now = new Date().toISOString();
 
-  return runInTransaction(conn, async (tx) => {
+  const toggled = await runInTransaction(conn, async (tx) => {
     const existing = await fixedExpenseRepository.findById(tx, id);
     if (!existing) {
       throw new NotFoundError("Gasto fixo não encontrado.");
@@ -465,6 +472,9 @@ export async function toggleFixedExpenseStatus(
       updatedAt: now,
     };
   });
+
+  await rescheduleAllNotificationsBestEffort(conn);
+  return toggled;
 }
 
 export async function listFixedExpenses(

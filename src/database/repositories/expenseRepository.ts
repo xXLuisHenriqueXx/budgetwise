@@ -401,4 +401,58 @@ export const expenseRepository = {
     );
     return row !== null;
   },
+
+  async findSkipsFromBillingMonth(
+    db: DatabaseExecutor,
+    fromBillingMonth: YearMonth,
+  ): Promise<FixedExpenseSkip[]> {
+    const rows = await db.getAllAsync<{
+      id: string;
+      fixed_expense_id: string;
+      billing_month: YearMonth;
+      created_at: string;
+    }>(
+      `SELECT id, fixed_expense_id, billing_month, created_at
+       FROM fixed_expense_skips
+       WHERE billing_month >= ?
+       ORDER BY billing_month ASC;`,
+      [fromBillingMonth],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      fixedExpenseId: row.fixed_expense_id,
+      billingMonth: row.billing_month,
+      createdAt: row.created_at,
+    }));
+  },
+
+  async findFutureVariableExpenses(
+    db: DatabaseExecutor,
+    startDate: IsoDateString,
+    endDateInclusive: IsoDateString,
+  ): Promise<Expense[]> {
+    const rows = await db.getAllAsync<ExpenseRow>(
+      `SELECT
+         id,
+         type,
+         title,
+         amount_cents,
+         category_id,
+         expense_date,
+         billing_month,
+         fixed_expense_id,
+         notes,
+         created_at,
+         updated_at
+       FROM expenses
+       WHERE type = 'VARIABLE'
+         AND expense_date >= ?
+         AND expense_date <= ?
+       ORDER BY expense_date ASC, created_at ASC;`,
+      [startDate, endDateInclusive],
+    );
+
+    return rows.map(mapExpenseRow);
+  },
 };

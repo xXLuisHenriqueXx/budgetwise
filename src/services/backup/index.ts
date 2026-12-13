@@ -25,6 +25,7 @@ import type {
 import type { AppSetting, AppSettingKey, YearMonth } from "@/domain/types";
 import { ValidationError } from "@/services/errors";
 import { getMonthlyExpenses } from "@/services/expenses";
+import { rescheduleAllNotificationsBestEffort } from "@/services/notifications";
 import { validateYearMonth } from "@/services/validation";
 import { formatMonthlyExpensesToCsv } from "@/utils/csv";
 import { getTodayIsoDate, isValidIsoDate } from "@/utils/dates";
@@ -37,6 +38,11 @@ const VALID_SETTING_KEYS = new Set<AppSettingKey>([
   "monthly_budget_limit_cents",
   "privacy_mode",
   "theme_preference",
+  "notifications_onboarding_seen",
+  "notifications_enabled",
+  "notifications_days_before",
+  "notifications_time",
+  "notifications_include_variable",
 ]);
 
 const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -501,6 +507,8 @@ export async function importFullBackupJson(
   await runInTransaction(conn, async (tx) => {
     await backupRepository.restoreAllTables(tx, payload.data);
   });
+
+  await rescheduleAllNotificationsBestEffort(conn);
 
   return {
     categoriesCount: payload.data.categories.length,

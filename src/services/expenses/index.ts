@@ -20,6 +20,7 @@ import type {
 } from "@/domain/types";
 import { NotFoundError, ValidationError } from "@/services/errors";
 import { syncFixedExpensesForMonth } from "@/services/fixed-expenses";
+import { rescheduleAllNotificationsBestEffort } from "@/services/notifications";
 import {
   validateCreateVariableExpenseInput,
   validateUpdateExpenseInput,
@@ -81,6 +82,7 @@ export async function createVariableExpense(
   };
 
   await expenseRepository.create(conn, record);
+  await rescheduleAllNotificationsBestEffort(conn);
   return record;
 }
 
@@ -148,6 +150,7 @@ export async function updateExpense(
     throw new NotFoundError("Gasto não encontrado após atualização.");
   }
 
+  await rescheduleAllNotificationsBestEffort(conn);
   return updated;
 }
 
@@ -183,6 +186,8 @@ export async function deleteExpense(
 
     await expenseRepository.deleteById(tx, id);
   });
+
+  await rescheduleAllNotificationsBestEffort(conn);
 }
 
 export async function getExpenseById(
