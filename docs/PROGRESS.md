@@ -17,6 +17,7 @@
 - [x] 05b — Melhorias V1: backup/restauração JSON, exportação CSV, badge comparativo e duplicar gasto
 - [x] 05c — Polimento de UX diário: atalhos "Mais usados", lista por dia com ordenação/período, modo privacidade, calculadora no valor, média diária, observações, teto mensal e tema escuro
 - [x] 05d — Polimento visual e UX mobile-first (referências Mobbin + fundamentos UI/UX + revisão Unslop)
+- [ ] 05e — Lembretes locais offline de vencimento (tela de primeiro acesso, reconciliação idempotente e controles em Preferências)
 - [ ] 06 — QA dos critérios de aceite, polimento e release `v1.0.0`
 
 ## Log de Decisões Técnicas

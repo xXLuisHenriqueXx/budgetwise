@@ -24,6 +24,7 @@ Leia sempre `docs/PROJECT_SPEC.md` (fonte da verdade de produto) e `docs/PROGRES
 - Usar **Conventional Commits** em inglês ou português consistente (ex.: `feat(database): add initial sqlite migrations`, `chore(deps): upgrade expo sdk and dependencies`).
 - Fazer commits pequenos e lógicos por subetapa, sem misturar refatoração com feature nova.
 - Só fazer merge em `dev` após o usuário revisar ou aprovar explicitamente, salvo instrução direta no prompt.
+- Exceção controlada (etapa 05e): permitidas notificações **locais agendadas** via `expo-notifications` para lembretes de vencimento, operando offline sem push remoto ou servidor.
 
 ## Checklist Obrigatório ao Finalizar Cada Tarefa
 
